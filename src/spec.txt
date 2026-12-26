@@ -1,0 +1,35 @@
+Trazo: one element per line, indent = child. Tokens in any order after the element name.
+canvas 1200x630 PAINT pad=64 gap=24        first line; it is a column
+col | row | grid | circle | spacer         containers (circle = round, centred); spacer eats free space
+grid 3 | cols=200,*,2*,_ | cols=220+       equal | px, share, content | as many as fit; rows= too; child: span=2x1 cell=col,row
+row wrap                                   breaks into lines
+text "string" 48 w=800 COLOR               size, weight 400/600/800; \n breaks; wraps by itself
+path "M0 0L9 9" 24x24 vb=24 stroke=2,#fff  SVG path data, vb = viewBox size (vb=w,h stretches)
+triangle | hexagon | star | poly sides=8   stretched to SIZE; r= rounds the points; star inner=.45
+img @photo.jpg 400x_                       keeps its proportions where SIZE is _
+SIZE   40 | 200x90 | *x90 | _x40 | 50%x_ | 2*x_   * fill (2* = double share), _ auto (default)
+PAINT  #hex | #a>#b | #a>#b>#c@135 | #a>#b0@r   gradient, @degrees (180 = down), @r radial; #rrggbbaa ok
+@photo.jpg is a PAINT for any element, text and stroke included: circle 200 @photo.jpg. Load JPEG or PNG first: -i folder/ or -i NAME=file
+fit=cover|contain|fill|none|down   pos=.5,0 (which part shows, 0 to 1)   zoom=1.3   a colour in the same element shows behind
+clip   on any element with children, shapes and path included: they are cut to its outline
+rot=15 | scale=1.2 | scale=-1,1 | skew=10,0   around origin=.5,.5 (0 to 1); children follow, the layout does not move
+matrix=a,b,c,d,e,f   as CSS matrix(); with 16 numbers as matrix3d(), perspective included
+pad=8 | pad=y,x | pad=t,r,b,l   gap=8 | gap=y,x   op=.5
+r=12 | r=tl,tr,br,bl   corner=squircle|ios|bevel|scoop|notch   smooth=.6 (ease the curve)
+blur=20 sat=1.6   blurs what is behind (glass: add a fill like #ffffff30)
+align=start|center|end|stretch  justify=start|center|end|between  center (both)  self=end (one child)
+stroke=1,PAINT  shadow=y,blur,COLOR  fill=PAINT
+at=x,y   out of flow, from the parent's corner; r20,b20 from right/bottom; c,c centred
+text only: left|center|right  lh=1.2  ls=-1  mono|serif|font=NAME  bal (even lines)  fit=2 (shrink to 2 lines)
+let brand #ff5a1f      then $brand anywhere
+Arabic, Hebrew, Thai...: just write them; load a font first with -f NAME=file.ttf. Right-to-left text aligns right by itself.
+each "A|1" "B|2"       repeats its children, $1..$9 = fields
+// comment
+Example:
+canvas 800x400 #0b1020>#1b2450@160 pad=48 gap=20
+text "Ship it" 72 w=800 white ls=-2
+row gap=16
+  each "Fast|2 ms" "Small|300 KB"
+    col *x_ #ffffff14 r=16 pad=20 gap=6 stroke=1,#ffffff22
+      text "$1" 16 #9fb0ff
+      text "$2" 32 w=600 white

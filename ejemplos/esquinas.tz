@@ -1,0 +1,6 @@
+canvas 1200x800 #ffd400 pad=48 gap=28
+text "Un radio, seis esquinas" 64 w=800 #111 ls=-2
+grid 4 *x* gap=24
+  each "round|r=64" "ios|r=64 corner=ios" "squircle|r=64 corner=squircle" "bevel|r=64 corner=bevel" "scoop|r=64 corner=scoop" "notch|r=64 corner=notch" "distintas|r=120,16,120,16" "hoja|r=180,0,180,0 corner=ios"
+    col $2 #111 pad=24 justify=end shadow=10,24,#00000040
+      text "$1" 26 w=600 white center

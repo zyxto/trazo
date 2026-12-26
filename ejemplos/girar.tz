@@ -1,0 +1,25 @@
+canvas 1200x900 #efe6d8
+// Fotos rotadas con su marco y su texto
+col 330x380 white pad=16,16,0,16 gap=12 rot=-9 at=50,60 shadow=12,30,#00000060
+  img @gata.jpg *x290
+  text "rot=-9" 26 mono #222 center
+col 330x380 white pad=16,16,0,16 gap=12 rot=7 at=330,90 shadow=12,30,#00000060
+  img @cafe.jpg *x290
+  text "rot=7" 26 mono #222 center
+star 170 sides=14 inner=.84 r=5 #e4002b rot=-14 at=580,20 center
+  text "Gira\ntodo" 38 w=800 white center lh=1
+// Cualquier forma recorta lo que tiene adentro
+triangle 330x290 r=18 clip rot=6 at=30,560
+  img @cohete.jpg *x*
+  text "clip" 74 w=800 white at=c,190
+path "M50 92C18 66 6 50 6 32A23 23 0 0 1 50 22A23 23 0 0 1 94 32C94 50 82 66 50 92Z" 320x300 vb=100,100 clip rot=-8 at=370,560
+  each "#e4002b" "#ffb000" "#0aa06e" "#1b3fd8" "#7a2bd8"
+    col *x* $1
+// matrix con 16 números: el mismo orden que matrix3d() de CSS
+col 380x480 #14161c pad=34 gap=16 r=28 at=770,210 shadow=30,60,#00000080 matrix=.8192,0,0,.0007648,0,1,0,0,-.5736,0,.8192,0,0,0,0,1
+  text "Perspectiva" 50 w=800 white ls=-1
+  text "Texto, bordes, fotos y degradados pasan por la misma matriz." 22 #b9bcc6
+  spacer
+  row gap=10 align=end *x150
+    each 40 70 55 90 100
+      col *x$1% #ffb000>#e4002b r=8

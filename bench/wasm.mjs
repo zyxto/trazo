@@ -1,0 +1,7 @@
+import fs from 'fs';import {og,html,fonts} from './og.mjs';import {fromHtml} from '@takumi-rs/helpers/html';
+const med=a=>a.sort((x,y)=>x-y)[a.length>>1];const T=(n,N,f)=>{for(let i=0;i<30;i++)f();const t=[];for(let i=0;i<N;i++){const a=performance.now();f();t.push(performance.now()-a)}console.log(n.padEnd(22),med(t).toFixed(2),'min',t[0].toFixed(2))};
+const w=fs.readFileSync('/home/claude/trazo/out/trazo.wasm');const a0=performance.now();const m=await WebAssembly.instantiate(w,{});console.log('trazo.wasm bytes',w.length,'instanciar ms',(performance.now()-a0).toFixed(1));const e=m.instance.exports;
+for(const s of ['og','panel','afiche']){const b=fs.readFileSync(`/home/claude/trazo/ejemplos/${s}.tz`);const put=()=>new Uint8Array(e.memory.buffer).set(b,e.input());put();T('trazo.wasm '+s+' px',200,()=>e.render(e.input(),b.length,0));T('trazo.wasm '+s+' png',200,()=>e.png(e.input(),b.length,0));
+ const p=e.png(e.input(),b.length,0);const o=Buffer.from(new Uint8Array(e.memory.buffer,p,e.outlen()));console.log('  igual al nativo:',o.equals(fs.readFileSync(`/home/claude/trazo/out/${s}.png`)));}
+const tw=await import('@takumi-rs/wasm');const init=tw.default;await init({module_or_path:fs.readFileSync('node_modules/@takumi-rs/wasm/pkg/takumi_wasm_bg.wasm')}).catch(x=>console.log(String(x)));
+const R=new tw.Renderer();for(const f of fonts)R.registerFont(f);const H=html(og());T('takumi.wasm og png',60,()=>{const {node,css}=fromHtml(H);R.render(node,{width:1200,height:630,format:'png',css})});

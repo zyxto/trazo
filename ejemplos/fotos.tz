@@ -1,0 +1,23 @@
+canvas 1200x1112 #f2efe9 pad=48 gap=28
+row align=end justify=between
+  text "Una foto, cualquier forma" 60 w=800 #16130f ls=-2
+  text "@gata.jpg" 18 mono #6b6257
+row *x210 gap=24
+  col *x* r=20 @gata.jpg shadow=10,26,#00000050
+  circle 210 @gata.jpg pos=.35,.5 shadow=10,26,#00000050
+  triangle 230x210 @gata.jpg r=16 shadow=10,26,#00000050
+  hexagon 190x210 @gata.jpg r=14 stroke=8,#e2552b
+  star 220x210 @gata.jpg r=8 inner=.55 shadow=10,26,#00000050
+row *x210 gap=24
+  path "M50 92C18 66 6 50 6 32A23 23 0 0 1 50 22A23 23 0 0 1 94 32C94 50 82 66 50 92Z" 240x210 vb=100,100 @cafe.jpg shadow=10,26,#00000060
+  col 210x* r=62 corner=squircle @cafe.jpg
+  col *x* r=105,16,105,16 @cafe.jpg stroke=8,white shadow=10,26,#00000050
+  col 210x* r=36 corner=scoop @cafe.jpg zoom=1.6 pos=.45,.6
+row justify=center
+  text "CAFÉ" 270 w=800 @cafe.jpg ls=-8 lh=.86
+grid 5 gap=20
+  each "cover" "contain" "fill" "none" "down"
+    col gap=8 align=center
+      col *x150 #d8cfc0 r=14 clip
+        img *x* @cohete.jpg fit=$1
+      text "fit=$1" 16 mono #16130f

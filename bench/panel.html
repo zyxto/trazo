@@ -1,0 +1,30 @@
+<style>
+*{box-sizing:border-box;margin:0}
+body{width:1280px;height:800px;display:flex;background:#eef0f4;font:15px/1.25 Inter;color:#14161c}
+aside{width:220px;background:#14161c;padding:24px 16px;display:flex;flex-direction:column;gap:6px;color:#b4bac8;font-weight:600}
+aside h2{font-size:22px;font-weight:800;color:#fff;margin-bottom:24px}
+aside a{padding:10px 12px;border-radius:8px}
+aside a.on{background:#ffffff1f;color:#fff}
+main{flex:1;padding:28px;display:flex;flex-direction:column;gap:20px}
+header{display:flex;justify-content:space-between;align-items:center}
+h1{font-size:28px;font-weight:800;letter-spacing:-.5px;margin-bottom:2px}
+.s{font-size:14px;color:#6a7080}
+button{padding:10px 16px;border:0;border-radius:8px;background:#e4002b;color:#fff;font:600 15px/1.25 Inter}
+.k{display:flex;gap:16px}
+.c{background:#fff;border-radius:12px;padding:18px;box-shadow:0 2px 10px #1a204018}
+.k .c{flex:1;display:grid;gap:6px}
+.k b{font-size:28px;font-weight:800;letter-spacing:-.6px}
+.k i{font:600 14px/1.25 Inter;color:#0b7a43}
+.g{flex:1;display:flex;gap:16px}
+.g .c{padding:20px;display:flex;flex-direction:column;gap:14px}
+h3{font-size:16px;font-weight:600}
+.bars{flex:1;display:flex;gap:8px;align-items:flex-end}
+.bars div{flex:1;border-radius:5px;background:linear-gradient(#ff5a3c,#e4002b)}
+.r{display:flex;justify-content:space-between;padding:8px 0;margin-top:-2px}
+.r span+span{font-family:"JetBrains Mono";color:#6a7080}
+</style>
+<aside><h2>Almacén</h2><a class="on">Resumen</a><a>Pedidos</a><a>Productos</a><a>Clientes</a><a>Informes</a></aside>
+<main><header><div><h1>Resumen de diciembre</h1><p class="s">Datos de muestra</p></div><button>Exportar</button></header>
+<div class="k"><div class="c"><p class="s">Ventas</p><b>$ 48.210</b><i>+12 %</i></div><div class="c"><p class="s">Pedidos</p><b>1.284</b><i>+4 %</i></div><div class="c"><p class="s">Devoluciones</p><b>37</b><i style="color:#c01530">−9 %</i></div><div class="c"><p class="s">Ticket medio</p><b>$ 37,50</b><i>+7 %</i></div></div>
+<div class="g"><div class="c" style="flex:1"><h3>Ventas por día</h3><div class="bars"><div style="height:38%"></div><div style="height:52%"></div><div style="height:44%"></div><div style="height:61%"></div><div style="height:58%"></div><div style="height:73%"></div><div style="height:66%"></div><div style="height:48%"></div><div style="height:80%"></div><div style="height:71%"></div><div style="height:92%"></div><div style="height:84%"></div><div style="height:77%"></div><div style="height:100%"></div></div></div>
+<div class="c" style="width:300px"><h3>Más vendidos</h3><div class="r"><span>Yerba 1 kg</span><span>412</span></div><div class="r"><span>Termo acero</span><span>286</span></div><div class="r"><span>Mate calabaza</span><span>240</span></div><div class="r"><span>Bombilla</span><span>198</span></div><div class="r"><span>Lata té</span><span>121</span></div></div></div></main>

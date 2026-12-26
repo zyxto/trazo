@@ -1,0 +1,11 @@
+canvas 1080x1350 #f4c20d pad=72 gap=0
+circle 860 #e63312 at=r-190,-210
+circle 420 #14213d at=-120,b-90
+path "M0 60C20 30 35 80 55 50S85 20 100 45V100H0Z" 1080x1080 vb=100 #1d3f8f at=0,b-460
+text "Noche de jazz" 210 serif #14161c lh=.88 ls=-5
+spacer
+row justify=between align=end
+  col gap=6
+    text "Sábado 16 de enero" 44 w=800 white
+    text "21 h · Teatro del Puerto" 30 white
+  text "2027" 120 serif #f4c20d lh=.8

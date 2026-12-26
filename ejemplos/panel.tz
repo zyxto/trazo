@@ -1,0 +1,37 @@
+let ink #14161c
+let soft #6a7080
+canvas 1280x800 #eef0f4
+row *x*
+  col 220x* #14161c pad=24,16 gap=6
+    text "Almacén" 22 w=800 white
+    spacer *x18
+    each "Resumen|#ffffff1f|#fff" "Pedidos|none|#b4bac8" "Productos|none|#b4bac8" "Clientes|none|#b4bac8" "Informes|none|#b4bac8"
+      row pad=10,12 r=8 fill=$2
+        text "$1" 15 w=600 $3
+  col *x* pad=28 gap=20
+    row align=center
+      col gap=2
+        text "Resumen de diciembre" 28 w=800 $ink ls=-.5
+        text "Datos de muestra" 14 $soft
+      spacer
+      row pad=10,16 r=8 #e4002b
+        text "Exportar" 15 w=600 white
+    row gap=16
+      each "Ventas|$ 48.210|+12 %|#0b7a43" "Pedidos|1.284|+4 %|#0b7a43" "Devoluciones|37|−9 %|#c01530" "Ticket medio|$ 37,50|+7 %|#0b7a43"
+        col *x_ white r=12 pad=18 gap=6 shadow=2,10,#1a204018
+          text "$1" 14 $soft
+          text "$2" 28 w=800 $ink ls=-.6
+          text "$3" 14 w=600 $4
+    row *x* gap=16
+      col *x* white r=12 pad=20 gap=14 shadow=2,10,#1a204018
+        text "Ventas por día" 16 w=600 $ink
+        row *x* gap=8 align=end
+          each "38" "52" "44" "61" "58" "73" "66" "48" "80" "71" "92" "84" "77" "100"
+            col *x$1% r=5 #ff5a3c>#e4002b
+      col 300x* white r=12 pad=20 gap=12 shadow=2,10,#1a204018
+        text "Más vendidos" 16 w=600 $ink
+        each "Yerba 1 kg|412" "Termo acero|286" "Mate calabaza|240" "Bombilla|198" "Lata té|121"
+          row align=center pad=8,0
+            text "$1" 15 $ink
+            spacer
+            text "$2" 15 w=600 mono $soft

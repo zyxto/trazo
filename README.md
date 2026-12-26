@@ -1,0 +1,103 @@
+# Trazo
+
+Prototipo de motor de diseño 2D para agentes de IA. Un solo núcleo en C sin dependencias (`src/engine.c`, `src/kern.c`, `src/shape.c` y `src/img.c`) que compila a:
+
+- `out/trazo`: binario estático para Linux x86-64, 251 KB. Los bucles calientes (`kern.c`) van en dos versiones, SSE2 y AVX2, y se elige una al arrancar; todo lo demás va una sola vez. `build.sh` falla si pasa de 524.288 bytes.
+- `out/trazo.wasm`: el mismo motor para navegador o servidor, 237 KB, sin JavaScript de apoyo.
+
+Las tipografías van adentro, empaquetadas (Inter 400/600/800, JetBrains Mono e Instrument Serif, recortadas a Latin-1; licencia SIL OFL). En `fonts/extra` hay cuatro más para los ejemplos (Cairo, Noto Sans Hebrew, Noto Sans Thai y Noto Nastaliq Urdu, también SIL OFL), que no van dentro del binario.
+
+## Uso
+
+```sh
+./build.sh                                   # necesita clang y wasm-ld
+out/trazo ejemplos/og.tz og.png              # dibuja e informa problemas
+out/trazo -b ejemplos/og.tz og.png           # además, la caja de cada elemento
+out/trazo -q -d salida -j 8 lote/*.tz        # muchos a la vez
+out/trazo -f cairo=fonts/extra/cairo.ttf ...  # suma una tipografía .ttf; se usa con font=cairo
+out/trazo -i fotos ejemplos/fotos.tz f.png    # carpeta de imágenes; se usan con @gata.jpg
+out/trazo -i fotos ejemplos/girar.tz g.png    # rotación, recortes y matrix
+out/trazo -i logo=marca.png ...              # o una por una, con el nombre que quieras: @logo
+out/trazo spec                               # el lenguaje completo, para dárselo al agente
+out/trazo --bench 400 ejemplos/og.tz         # tiempos
+```
+
+`-` lee de la entrada estándar o escribe en la salida estándar.
+
+Desde JavaScript: `input()` da la dirección donde copiar el texto en UTF-8 (hasta 1 MB); `render(p, largo, revisar)` devuelve los píxeles RGBA (`w()`, `h()`, `stride()` en píxeles) y `png(p, largo, revisar)` el archivo (`outlen()`). Devuelven 0 si hay error. `report(cajas)` y `msglen()` dan el informe. `addfont(nombre, largo, datos, largo)` suma una tipografía; los datos tienen que quedar en memoria (0 = bien, 1 = no es una tipografía, 2 = no es TrueType, 3 = nombre inválido). `addimage(nombre, largo, datos, largo)` hace lo mismo con una imagen (0 = bien, 1 = dañada o desconocida, 2 = formato no soportado, 3 = nombre inválido o más de 64).
+
+## Por qué es rápido
+
+1. Bandas de 8 filas: se dibujan, se filtran y se comprimen mientras siguen en caché. No hay imagen completa en memoria al generar un PNG.
+2. Una fila igual a la de arriba no se dibuja: se copia, y en el PNG se escribe como ceros.
+3. Un degradado lineal es una sola tira de color; cada fila es la misma tira corrida.
+4. El rasterizador le pasa al compresor la distancia exacta a la que se repite cada fila, así no tiene que buscarla.
+5. Las sombras se calculan con fórmula, sin desenfocar una imagen. Las esquinas cuestan según su borde, no según su radio.
+
+6. Solo lo que se repite por píxel está vectorizado a mano. El resto se compila para ocupar poco: que ocupe menos también lo hace entrar mejor en caché.
+
+## Por qué pesa poco
+
+- El motor existe una sola vez. Las dos versiones de los núcleos suman unos 34 KB.
+- Las cinco tipografías ocupan 52 KB en lugar de 143. Inter 800 se guarda como diferencia con Inter 400, e Inter 600 como diferencia con el punto intermedio entre las dos. Se desempaquetan la primera vez que un texto las usa, con el mismo `inflate` del lector PNG (entre 0,1 y 0,4 ms cada una). Las genera `fonts/pack.py`.
+
+## Composición, esquinas y vidrio
+
+- **Composición:** `row` y `col` equivalen a flexbox (con `wrap`, pesos `2*`, `self=`); `grid` a CSS Grid (pistas en píxeles, proporcionales, por contenido o automáticas con `220+`; `span`, `cell`). Dos diferencias a propósito con CSS: `2*` es el doble exacto aunque haya relleno interno, y una caja `*` dentro de un contenedor sin alto fijo conserva la altura de su contenido. No hay mínimos ni máximos, áreas con nombre ni subgrid.
+- **Esquinas:** un radio por esquina y seis formas. `squircle`, `bevel`, `scoop` y `notch` siguen `corner-shape` de CSS. `ios` usa la construcción de suavizado que publicó Figma, al 60 %; se parece a la de Apple, pero Apple no publica su curva exacta.
+- **Vidrio:** `blur=` desenfoca lo que hay detrás de la caja (sigma en píxeles, como `backdrop-filter`) y `sat=` lo satura. Toma también lo que queda justo fuera del borde, cosa que Chromium no hace.
+
+## Imágenes
+
+`@nombre` es un relleno más: sirve en cajas, círculos, `triangle`, `hexagon`, `star`, `poly`, trazados propios (`path`), texto y bordes. `img` es un elemento que toma las proporciones de la foto.
+
+- **Encaje:** `fit=cover|contain|fill|none|down` y `pos=x,y`, como `object-fit` y `object-position` de CSS; `zoom=` acerca. Un color en el mismo elemento se ve detrás.
+- **Recorte:** `clip` recorta a los hijos con la forma del elemento, sea caja, círculo, polígono o trazado propio. También anidado y girado.
+- **Lectores propios** de PNG (todos los tipos, también entrelazado) y JPEG (normal y progresivo, orientación EXIF, CMYK). Un JPEG que se dibuja chico se lee ya reducido.
+- **Avisos:** `low-res` cuando la foto queda ampliada más de 1,6 veces.
+- **Carpeta:** con `-i carpeta/`, un diseño solo puede pedir archivos de esa carpeta; los nombres no aceptan barras ni empezar con punto. Los enlaces simbólicos que haya adentro se siguen.
+- **Límites:** WebP, AVIF, GIF y HEIC no (la página de prueba los convierte con el navegador). Los perfiles de color se ignoran: una foto Display P3 se ve algo menos saturada. Hasta 64 imágenes. Un PNG de más de unos 50 megapíxeles en el binario, o 17 en WASM, se rechaza con un mensaje.
+
+Tiempos en un núcleo a 2,1 GHz, imagen de 4000 × 3000 dibujada a 1200 × 630, sin contar la compresión del PNG: 50 ms la primera vez con JPEG, 114 con JPEG progresivo, 270 con PNG. Después la copia escalada queda guardada y el dibujo entero tarda medio milisegundo.
+
+## Rotación y matriz
+
+`rot`, `scale`, `skew` y `matrix` funcionan en cualquier elemento, y los hijos los heredan. `matrix` acepta los 6 números de `matrix()` de CSS o los 16 de `matrix3d()`, con perspectiva. `origin=x,y` mueve el punto fijo, de 0 a 1.
+
+- **Se transforman los contornos, no los píxeles:** el texto y los bordes salen nítidos a cualquier ángulo o escala. Degradados y fotos se leen a través de la matriz inversa.
+- **Sombras, vidrio y recortes** siguen la misma matriz. Lo que queda detrás del observador se corta.
+- **Un plano por elemento:** no hay profundidad compartida, como en CSS sin `preserve-3d`. Para armar un cuerpo, cada cara lleva su matriz completa y las caras se dibujan en el orden en que están escritas. Una matriz que aplasta todo (por ejemplo, seis ceros) no dibuja nada; sirve para ocultar las caras de atrás.
+- **Avisos:** el informe usa la posición final en el lienzo, y `-b` la agrega después de `on`. El texto girado no se compara con el que no lo está, así que no avisa si se encima.
+- **Sin transformación no cambia nada:** esos elementos siguen por el camino anterior, con los mismos bytes.
+
+## Texto complejo (`src/shape.c`)
+
+Implementación propia de lo que en otros motores hace HarfBuzz: unión de letras árabes, ligaduras, marcas y vocales, interletrado, y orden bidireccional. Lee GDEF, GSUB y GPOS del archivo de tipografía.
+
+- **Cubre** latino, griego, cirílico, hebreo, árabe, persa, urdu (también nastaliq), tailandés y lao.
+- **No cubre** las escrituras que reordenan sílabas (hindi, bengalí, tamil, jemer, birmano). En ese caso avisa con `unsupported-script`. Tampoco tipografías CFF (.otf) ni WOFF, variaciones de tipografías variables, texto vertical, ni formas propias de cada idioma (`locl` según idioma).
+- El tailandés y el lao se parten solo en los espacios: no hay diccionario de palabras.
+- Lao, y los cortes de línea en chino y japonés, están escritos pero no se probaron.
+
+Las reglas salen de la especificación OpenType y, donde esta no define, del comportamiento de HarfBuzz, estudiado en su código (licencia MIT antigua, https://github.com/harfbuzz/harfbuzz).
+
+## Qué se comprobó
+
+- Composición: `bench/layout_test.mjs` compara cada caja con Chromium en composiciones al azar. De 11.525 que entran en su lugar, 1 distinta. Cuando el contenido desborda mucho hay más diferencias (entre 4 % y 17 % de las que desbordan, según el anidado).
+- Esquinas y desenfoque, contra Chromium: rellenos de esquina sin diferencias visibles; desenfoque con diferencia media de 0,4 a 1,5 niveles sobre 255 lejos del borde.
+
+- Texto: `bench/shape_test.c` compara glifos, avances y posiciones con HarfBuzz. 720.000 textos al azar en 36 archivos de tipografía, cero diferencias. Tarda en promedio 1,8 veces lo que HarfBuzz, y 5,4 en el peor caso (Gulzar).
+- Orden bidireccional: 100.000 textos al azar contra python-bidi, cero diferencias. No se soportan los controles explícitos (LRE, RLI y similares).
+- Lectores de imagen: `bench/img_test.py` compara con Pillow. 400 archivos al azar, PNG y JPEG, cero píxeles distintos.
+- Escalado: `bench/fit_test.py`, contra el bicúbico de Pillow en 300 casos: diferencia máxima de 3 niveles sobre 255, media de 0,03 en fotos opacas.
+- Encajes y recorte: `bench/fit_chrome.mjs`, contra Chromium en 300 cajas al azar: diferencia media de alrededor de 1 nivel sobre 255, concentrada en los bordes.
+- Transformaciones: `bench/xf_chrome.mjs`, contra Chromium en 960 casos al azar (rotación, escala, inclinación, `matrix` y `matrix3d` sobre cajas, degradados, bordes, sombras, fotos, recortes anidados, vidrio y texto). Diferencia media de 0,04 a 0,66 niveles sobre 255; en el peor grupo, el texto, el 0,6 % de los píxeles se aparta más de 40 niveles.
+- SSE2, AVX2 y WASM dan el mismo PNG byte por byte: cero diferencias en más de 8.000 diseños dibujados al azar, 1.200 de ellos hechos solo de degradados radiales y unos 2.400 llenos de transformaciones.
+- La versión compacta contra la anterior (488 KB): 4.900 diseños dibujados y más de 2.900 con errores, en SSE2, AVX2 y WASM, con el mismo PNG y el mismo informe byte por byte. Después se corrigieron en SSE2 y WASM los degradados radiales (algún píxel difería en 1 nivel) y las letras gigantes que WASM salteaba. Los lectores de imagen, 65.000 lecturas de archivos sanos y dañados sin diferencias.
+- `bench/fuzz.c` y `bench/img_fuzz.c` con AddressSanitizer y UBSan, sobre esta versión y en las dos variantes de núcleos: 10.000 diseños alterados (4.839 llegaron a dibujarse), 6.000 cargas de tipografías y 20.000 imágenes, casi todas dañadas a propósito, sin fallos. No es una auditoría de seguridad.
+
+`bench/check.sh` compila las pruebas (`fuzz`, `img_fuzz` y la biblioteca que usa `img_test.py`). Los scripts `bench/*.mjs` usan las rutas de la máquina donde se midió. `bench/kernel.c` es de la versión anterior, con AVX-512.
+
+## Qué falta
+
+WebP y perfiles de color, tipografías .otf y WOFF, emoji, idiomas de la India y del sudeste asiático, exportar a SVG o PDF, binarios para ARM, macOS y Windows, servidor MCP.

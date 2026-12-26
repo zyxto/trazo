@@ -1,0 +1,26 @@
+canvas 1200x900 #1b1140>#0a0f2c@160
+circle 620 #ff4d6d>#ff9f1c@200 at=-120,-160
+circle 540 #3a86ff>#00f5d4@30 at=r-120,120
+circle 460 #ffbe0b at=320,b-190
+path "M0 52C18 30 34 70 52 48S84 30 100 50V57C84 40 68 76 52 56S18 42 0 62Z" 1200x1200 vb=100 #ffffff at=0,-180
+col 880x_ r=44 corner=ios #ffffff80 blur=28 sat=1.8 stroke=1.5,#ffffff70 shadow=30,80,#00000070 at=c,c pad=40 gap=28
+  row align=center gap=18
+    circle 64 #14102e
+      text "T" 30 w=800 white
+    col gap=2 *x_
+      text "Buen día, Trinidad" 34 w=800 #14102e ls=-.6
+      text "Martes 22 de diciembre" 18 #14102e
+    text "24°" 60 w=800 #14102e ls=-2
+  grid cols=2*,*,* gap=16
+    col span=1x2 r=28 corner=squircle #14102ee6 pad=26 gap=8 justify=end
+      text "Próxima reunión" 17 #c9c4ee
+      text "Diseño del editor" 38 w=800 white lh=1.1 bal
+      text "10:30, sala norte" 18 #c9c4ee
+    each "Pasos|6.240" "Sueño|7 h 10" "Agua|1,4 l" "Foco|52 min"
+      col r=28 corner=squircle #ffffffb8 pad=20 gap=4
+        text "$1" 16 #2c2750
+        text "$2" 28 w=800 #14102e ls=-.5
+  row wrap gap=10
+    each "Todo" "Trabajo" "Familia" "Salud" "Finanzas" "Viajes"
+      col pad=10,20 r=99 #14102ed9
+        text "$1" 17 w=600 white

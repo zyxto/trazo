@@ -1,0 +1,18 @@
+<style>
+*{box-sizing:border-box;margin:0}
+body{width:1200px;height:630px;padding:64px;display:flex;flex-direction:column;justify-content:space-between;position:relative;overflow:hidden;background:linear-gradient(135deg,#0b1020,#1a2350);font:16px/1.25 Inter;color:#fff}
+.glow{position:absolute;right:-140px;top:-180px;width:520px;height:520px;border-radius:50%;background:radial-gradient(closest-side,#ff5a1f55,#ff5a1f00)}
+.top,.cards{display:flex;gap:14px;align-items:center}
+.logo{width:44px;height:44px;border-radius:12px;background:linear-gradient(160deg,#ff8a4c,#ff3d1f);display:grid;place-items:center}
+.ver{margin-left:auto;font:18px "JetBrains Mono";color:#9fb0ff}
+h1{font-size:76px;font-weight:800;letter-spacing:-2.4px;line-height:1.04;text-wrap:balance;margin-bottom:18px}
+.sub{font-size:26px;line-height:1.4;color:#c3cdf5}
+.cards{gap:16px}
+.card{flex:1;background:#ffffff14;border:1px solid #ffffff26;border-radius:18px;padding:22px;box-shadow:0 10px 30px #00000055;display:grid;gap:6px}
+.card p{font-size:17px;color:#9fb0ff}
+.card b{font-size:26px;font-weight:600}
+</style>
+<div class="glow"></div>
+<div class="top"><div class="logo"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"><path d="M4 20C8 20 9 4 13 4S15 14 20 14"/></svg></div><span style="font-size:28px;font-weight:600">trazo</span><span class="ver">v0.1 · x86-64 + wasm</span></div>
+<div><h1>Diseño 2D que compila en milisegundos</h1><p class="sub">Un motor chico, escrito para agentes: recibe texto, mide su propio resultado y devuelve la imagen.</p></div>
+<div class="cards"><div class="card"><p>Binario</p><b>0 dependencias</b></div><div class="card"><p>Navegador</p><b>mismo código</b></div><div class="card"><p>Agentes</p><b>se corrige solo</b></div></div>

@@ -1,0 +1,16 @@
+canvas 1200x630 #0b1020>#1a2350@135 pad=64 gap=28 justify=between
+circle 520 #ff5a1f55>#ff5a1f00@r at=r-140,-180
+row gap=14 align=center
+  row 44x44 r=12 #ff8a4c>#ff3d1f@160 center
+    path "M4 20C8 20 9 4 13 4S15 14 20 14" 26x26 stroke=2.6,#fff
+  text "trazo" 28 w=600 white
+  spacer
+  text "v0.1 · x86-64 + wasm" 18 mono #9fb0ff
+col gap=18
+  text "Diseño 2D que compila en milisegundos" 76 w=800 white ls=-2.4 lh=1.04 bal
+  text "Un motor chico, escrito para agentes: recibe texto, mide su propio resultado y devuelve la imagen." 26 #c3cdf5 lh=1.4
+row gap=16
+  each "Binario|0 dependencias" "Navegador|mismo código" "Agentes|se corrige solo"
+    col *x_ #ffffff14 r=18 pad=22 gap=6 stroke=1,#ffffff26 shadow=10,30,#00000055
+      text "$1" 17 #9fb0ff
+      text "$2" 26 w=600 white
