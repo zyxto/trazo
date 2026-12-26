@@ -90,12 +90,26 @@ static void ms(const char*s){while(*s)mc(*s++);}
 static void msn(const char*s,int n){while(n-->0)mc(*s++);}
 static void mi(int v){char b[12];int n=0;if(v<0){mc('-');v=-v;}do b[n++]='0'+v%10;while(v/=10);while(n)mc(b[--n]);}
 static void mf1(float v){int t=rnd(v*10);if(t<0){mc('-');t=-t;}mi(t/10);if(t%10){mc('.');mc('0'+t%10);}}
-static void err(int line,const char*a,const char*s,int n){if(failed)return;failed=1;ms("error L");mi(line);mc(' ');ms(a);if(s){ms(" \"");msn(s,n);mc('"');}mc('\n');}
+// Errors in a design are collected, so that they can all be mended in one go. The same one is said once, however many times `each` repeats it.
+#define MAXERR 20
+static int nerr,errl; // how many, and the line of the last one
+static void cut(const char*s,int n,int max){int k=MIN(n,max);while(k<n&&k&&((u8)s[k]&0xc0)==0x80)k--;msn(s,k);if(k<n)ms("..");}
+static void err_(int line,const char*a,const char*s,int n,const char*pre,const char*hint,int hn,const char*post){
+  if(failed)return;errl=line;u32 at=msgn;ms("error L");mi(line);mc(' ');ms(a);if(s){ms(" \"");cut(s,n,60);mc('"');}if(hint){ms(pre);msn(hint,hn);ms(post);}mc('\n');
+  for(u32 i=0;i<at;){u32 e=i;while(msg[e]!='\n')e++;if(e-i==msgn-at-1){u32 k=0;while(k<e-i&&msg[i+k]==msg[at+k])k++;if(k==e-i){msgn=at;return;}}i=e+1;}
+  if(++nerr==MAXERR){ms("error more than ");mi(MAXERR-1);ms(" errors: the rest was not checked\n");failed=1;}
+}
+static int slen(const char*s){int n=0;while(s[n])n++;return n;}
+static void errf(int line,const char*a,const char*s,int n,const char*form){err_(line,a,s,n," (",form,slen(form),")");} // says how it is written
+static void err(int line,const char*a,const char*s,int n){err_(line,a,s,n,0,0,0,0);}
+static void fatal(int line,const char*a){err(line,a,0,0);failed=1;} // nothing sensible can follow
 
+typedef struct{u8 kind,n;float ang;u32 c[4];}Paint; // 0 none 1 solid 2 linear 3 radial 4 image (index in c[0])
+typedef struct{Paint fill;float k,ls;u8 font,wf,own;const char*s;int sl;}Sty; // part of a text: k = size over that of the whole, own = has its own paint; s: its words, for the report
 // ---------- fonts (TrueType, embedded) ----------
 #include "fonts.h"
-#define MAXF 24
-typedef struct{const u8*d;u32 n,glyf,loca,hmtx,cmap;int nhm,ng,longloca;float upem,asc,desc;}Font;
+#define MAXF 100
+typedef struct{const u8*d;u32 n,glyf,loca,hmtx,cmap,colr,cpal;int nhm,ng,longloca;float upem,asc,desc;u8 late;}Font; // late: came from a folder or the system, and serves only who asked for it
 static Font fonts[MAXF];static char fname[MAXF][32];static int nfonts;
 // Every read of a font goes through these: a broken or hostile file yields zeros, never a wild read.
 static const u8*FD;static u32 FN;static Font*CF;
@@ -110,11 +124,12 @@ SMALL
 static u32 fdir(void){return g32(0)==TAG('t','t','c','f')?g32(12):0;}
 static u32 table(const u8*d,u32 tag){(void)d;u32 o=fdir();int n=g16(o+4);for(int i=0;i<n;i++)if(g32(o+12+16*i)==tag){u32 t=g32(o+12+16*i+8);return t<FN?t:0;}return 0;}
 static int font_open(Font*f,const u8*d,u32 n){ // 0 ok, 1 not a font, 2 no TrueType outlines (CFF, WOFF)
-  f->d=d;f->n=n;use(f);u32 v=g32(fdir());if(v==TAG('O','T','T','O')||v==TAG('w','O','F','F')||v==TAG('w','O','F','2'))return 2;if(v!=0x10000&&v!=TAG('t','r','u','e'))return 1;
+  f->d=d;f->n=n;f->late=0;use(f);u32 v=g32(fdir());if(v==TAG('O','T','T','O')||v==TAG('w','O','F','F')||v==TAG('w','O','F','2'))return 2;if(v!=0x10000&&v!=TAG('t','r','u','e'))return 1;
   u32 h=table(d,TAG('h','e','a','d')),hh=table(d,TAG('h','h','e','a')),mx=table(d,TAG('m','a','x','p')),cm=table(d,TAG('c','m','a','p'));
   f->upem=g16(h+18);f->longloca=g16(h+50);f->asc=gs(hh+4);f->desc=gs(hh+6);f->nhm=g16(hh+34);f->ng=g16(mx+4);
   f->glyf=table(d,TAG('g','l','y','f'));f->loca=table(d,TAG('l','o','c','a'));f->hmtx=table(d,TAG('h','m','t','x'));f->cmap=0;
   if(!h||!hh||!mx||!cm||!f->hmtx||f->upem<16||!f->nhm)return 1;if(!f->glyf||!f->loca)return 2;
+  f->colr=table(d,TAG('C','O','L','R'));f->cpal=table(d,TAG('C','P','A','L'));if(!f->cpal)f->colr=0;if(f->colr&&!g16(f->colr+2))return 2; // version 1 paints
   int m=g16(cm+2),best=0;for(int i=0;i<m;i++){u32 o=cm+g32(cm+4+8*i+4);int t=g16(o),q=t==12?2:t==4?1:0;if(q>best){best=q;f->cmap=o;}}
   return best?0:1;
 }
@@ -128,6 +143,14 @@ static int gid(u32 c){ // in the current font
   u32 g=G16(ro+2*lo+r+2*(c-st));return g?(g+G16(dl+2*lo))&0xffff:0;
 }
 static int advance(Font*f,int g){return G16(f->hmtx+4*MIN(g,f->nhm-1));}
+// Colour letters (emoji): COLR version 0, a pile of plain outlines, each with a colour of the palette
+static int tints(Font*f,int g,u32*at){
+  if(!f->colr)return 0;use(f);u32 b=f->colr+g32(f->colr+4);int lo=0,hi=(int)G16(f->colr+2)-1;
+  while(lo<=hi){int m=(lo+hi)/2;u32 r=b+6*m;int v=G16(r);if(v==g){*at=f->colr+g32(f->colr+8)+4*G16(r+2);return MIN((int)G16(r+4),128);}if(v<g)lo=m+1;else hi=m-1;}return 0;
+}
+static int tint(Font*f,u32 at,int*g,u32*c){ // 0: this layer takes the colour of the text
+  use(f);*g=G16(at);u32 i=G16(at+2),o=f->cpal;if(i==0xffff)return 0;u32 p=o+g32(o+8)+4*(G16(o+12)+i);*c=i<G16(o+2)?g8(p+3)<<24|g8(p)<<16|g8(p+1)<<8|g8(p+2):0;return 1;
+}
 // The five built-in fonts are stored packed (see fonts/pack.py) and unpacked the first time a text uses them.
 #define INTER_AT (INTER_LEN+64)
 static u8 ftmem[3*INTER_AT+MONO_LEN+SERIF_LEN+64];
@@ -139,6 +162,18 @@ static Font*font(int i){
   Font*f=fonts+i;if(f->d||i>4)return f;if(i<3){font_open(f,inter(i?3-i:0),INTER_LEN);return f;}
   u8*o=ftmem+3*INTER_AT+(i>3?MONO_LEN:0);if(i>3)img_inflate(pack_serif,sizeof pack_serif,o,SERIF_LEN);else img_inflate(pack_mono,sizeof pack_mono,o,MONO_LEN);font_open(f,o,i>3?SERIF_LEN:MONO_LEN);return f;
 }
+#ifndef __wasm__
+// The front end can offer more fonts: by name (n>0), or the best with letter c (colour: only a coloured one). It adds them with tz_font
+// and answers with the number that tz_lastfont gives, 0 if there is none, or -1 if there is one but it cannot be used.
+static int(*ffinder)(const char*name,int n,u32 c,int colour);static int lastfont;
+void PUB(tz_fhook)(int(*f)(const char*,int,u32,int)){ffinder=f;}
+int PUB(tz_lastfont)(void){fonts[lastfont].late=1;return lastfont;}
+int PUB(tz_has)(const u8*d,u32 len,u32 c){ // 0 no such letter, 1 plain, 2 in colour, -1 not a usable font
+  Font f;u32 at;if(font_open(&f,d,len))return -1;int g=gid(c);return !g?0:tints(&f,g,&at)?2:1;}
+static int offer(const char*s,int n,u32 c,int colour){return ffinder?ffinder(s,n,c,colour):0;}
+#else
+#define offer(s,n,c,colour) 0
+#endif
 #include "shape.c"
 
 // ---------- signed-area accumulation (analytic antialiasing, no supersampling) ----------
@@ -236,7 +271,6 @@ INL u32 premul(u32 c){u32 a=c>>24;return a==255?c:(scale8(c,a)&0xffffff)|a<<24;}
 
 SMALL
 // ---------- document ----------
-typedef struct{u8 kind,n;float ang;u32 c[4];}Paint; // 0 none 1 solid 2 linear 3 radial 4 image (index in c[0])
 enum{T_BOX,T_ROW,T_GRID,T_TEXT,T_PATH,T_IMG};
 typedef struct{const u8*d;u32 n;int w,h,kind,alpha,gen;}Img;
 static Img imgs[64];static char iname[64][32];static int nimg,igen;
@@ -245,7 +279,7 @@ enum{A_START,A_CENTER,A_END,A_STRETCH,A_BETWEEN,A_LEFT,A_RIGHT};
 #define AUTO -1.f
 #define FILL -2.f
 typedef struct Node{
-  struct Node*first,*last,*next,*par;const char*s;GL*gl;
+  struct Node*first,*last,*next,*par;const char*s;GL*gl;Sty*sty;int ns;float tk;u32*lack;
   float dw,dh,pw,ph,gw,gh,pad[4],gap,gx,r,rr[4],smooth,bl,sat,tmin,op,sw,shx,shy,shb,fs,lh,ls,vb,vbh,ax,ay,x,y,w,h,posx,posy,zoom,inner,rot,skx,sky,scx,scy,orx,ory,*mat,sb[4];
   Paint fill,str;u32 shc;int line,sl,ng,maxl,nl;float efs;
   struct{float mw,fw,w,h;}memo[4];u8 mn,type,align,just,ta,font,abs,axm,aym,bal,miss,rtl,wf,self,wrap,corner,ntc,ntr,im,fitm,clip,sides,out,xf;int tf;u8 cs,rs;u16 cc,cr;int gc,gr;Track*tc,*tr;
@@ -263,8 +297,12 @@ static float num(const char**pp,const char*e){const char*p=*pp;float s=1,v=0;if(
   if(p<e&&(*p=='e'||*p=='E')&&p+1<e&&(p[1]=='-'||(p[1]>='0'&&p[1]<='9'))){p++;int m=0,ng=0;if(*p=='-'){ng=1;p++;}while(p<e&&*p>='0'&&*p<='9')m=m*10+(*p++-'0');m=MIN(m,30);while(m--)v=ng?v/10:v*10;}
   *pp=p;v*=s;return CLAMP(v,-1e6f,1e6f);}
 static int hexd(char c){return c>='0'&&c<='9'?c-'0':c>='a'&&c<='f'?c-'a'+10:c>='A'&&c<='F'?c-'A'+10:-1;}
+#include "names.h"
+static int cname(const char*p,const char*e,u32*o){ // length of the colour name at p, or 0
+  static u16 at[27],no[27];if(!at[26]){const char*l=cn_;int c=0,i=0;for(;*l;i++){while(c<=*l-'a'){at[c]=l-cn_;no[c++]=i;}while(*l++);}while(c<27){at[c]=l-cn_;no[c++]=i;}} // where each first letter starts
+  int n=0;while(p+n<e&&p[n]>='a'&&p[n]<='z')n++;if(n<3)return 0;int c=*p-'a';const char*l=cn_+at[c],*z=cn_+at[c+1];for(int i=no[c];l<z;i++){int k=0;while(l[k])k++;if(k==n&&eq(p,n,l)){*o=cv_[i];return n;}l+=k+1;}return 0;}
 static int color(const char**pp,const char*e,u32*o){
-  const char*p=*pp;if(e-p>=5&&eq(p,5,"white")){*o=0xffffffff;*pp=p+5;return 1;}if(e-p>=5&&eq(p,5,"black")){*o=0xff000000;*pp=p+5;return 1;}
+  const char*p=*pp;int w=cname(p,e,o);if(w){*pp=p+w;return 1;}
   if(p>=e||*p!='#')return 0;p++;int h[8],n=0;while(p<e&&n<8&&hexd(*p)>=0)h[n++]=hexd(*p++);
   int r,g,b,a=255;if(n==3||n==4){r=h[0]*17;g=h[1]*17;b=h[2]*17;if(n==4)a=h[3]*17;}else if(n==6||n==8){r=h[0]*16+h[1];g=h[2]*16+h[3];b=h[4]*16+h[5];if(n==8)a=h[6]*16+h[7];}else return 0;
   *o=(u32)a<<24|b<<16|g<<8|r;*pp=p;return 1;
@@ -276,7 +314,7 @@ static int paint(const char*p,const char*e,Paint*o){
   o->kind=o->n>1?2:1;if(p<e&&*p=='@'){p++;if(p<e&&*p=='r'){if(o->n>1)o->kind=3;p++;}else o->ang=num(&p,e);}return p==e;
 }
 static Node*mk(int type,Node*par,int line){
-  if(nn>=20000){err(line,"too many nodes",0,0);return root;}Node*n=alloc(sizeof(Node));if(failed)return root;zero(n,sizeof*n);nodes[nn++]=n;
+  if(nn>=20000){fatal(line,"too many nodes");return root;}Node*n=alloc(sizeof(Node));if(failed)return root;zero(n,sizeof*n);nodes[nn++]=n;
   n->type=type;n->line=line;n->gw=n->gh=n->sat=n->zoom=1;n->posx=n->posy=n->orx=n->ory=.5f;n->scx=n->scy=1;if(type==T_GRID)n->just=A_STRETCH;n->dw=n->dh=AUTO;n->op=1;n->align=A_STRETCH;n->lh=1.25f;n->fs=16;n->vb=24;n->par=par;
   if(type==T_TEXT){n->fill.kind=1;n->fill.n=1;n->fill.c[0]=0xff111111;}
   if(par){if(par->last)par->last->next=n;else par->first=n;par->last=n;}return n;
@@ -290,28 +328,147 @@ static int tracklist(const char*p,const char*e,Track**o,u8*n,float*mn){ // 3 | 2
   if(!k||(p!=e&&q!=e))return 0;*o=alloc(sizeof t[0]*k);if(failed)return 1;cpy(*o,t,sizeof t[0]*k);*n=k;return 1;}
 static int word(const char*p,int n,const char*l){ // position in a list of words, each ended by a zero
   for(int i=0;*l;i++){int k=0;while(l[k])k++;if(eq(p,n,l))return i;l+=k+1;}return -1;}
+// ---------- hints: what a wrong word was probably meant to be ----------
+static const char keys_[]="pad\0gap\0r\0cols\0rows\0span\0cell\0self\0corner\0fit\0pos\0vb\0align\0justify\0fill\0stroke\0shadow\0at\0font\0rot\0scale\0skew\0matrix\0origin\0w\0sides\0smooth\0blur\0sat\0op\0lh\0ls\0zoom\0inner\0";
+static const char forms_[]="pad=8, pad=y,x or pad=t,r,b,l\0gap=8 or gap=y,x\0r=12 or r=tl,tr,br,bl\0cols=3, cols=200,*,_ or cols=220+\0rows=40,*\0span=2x1\0cell=col,row\0self=start, center, end or stretch\0round, squircle, ios, bevel, scoop or notch\0cover, contain, fill, none, down or a number of lines\0pos=.5,0\0vb=24 or vb=w,h\0align=start, center, end or stretch\0justify=start, center, end or between\0fill=#hex\0stroke=1,#hex\0shadow=y,blur,#hex\0at=x,y, at=r20,b20 or at=c,c\0font=NAME\0rot=15\0scale=1.2 or scale=x,y\0skew=10,0\0matrix= with 6 or 16 numbers\0origin=.5,.5\0w=400, 600 or 800\0sides=8\0smooth=.6\0blur=20\0sat=1.6\0op=.5\0lh=1.2\0ls=-1\0zoom=1.3\0inner=.45\0"; // how each key is written, in the same order
+static const char kal_[]="color\0a bare colour, like #ff5a1f\0"
+  "colour\0a bare colour, like #ff5a1f\0"
+  "background\0a bare colour, like #ff5a1f\0"
+  "bg\0a bare colour, like #ff5a1f\0"
+  "backgroundcolor\0a bare colour, like #ff5a1f\0"
+  "fg\0a bare colour, like #ff5a1f\0"
+  "width\0a bare size, like 200x90 or *x_\0"
+  "height\0a bare size, like 200x90 or *x_\0"
+  "minwidth\0a bare size, like 200x90 or *x_\0"
+  "maxwidth\0a bare size, like 200x90 or *x_\0"
+  "size\0a bare number, like 32\0"
+  "fontsize\0a bare number, like 32\0"
+  "padding\0pad=8\0"
+  "margin\0gap= or pad= on the parent\0"
+  "radius\0r=12\0"
+  "borderradius\0r=12\0"
+  "rounded\0r=12\0"
+  "border\0stroke=1,#ccc\0"
+  "borderwidth\0stroke=1,#ccc\0"
+  "outline\0stroke=1,#ccc\0"
+  "strokewidth\0stroke=2,#fff\0"
+  "opacity\0op=.5\0"
+  "alpha\0op=.5\0"
+  "weight\0w=800\0"
+  "fontweight\0w=800\0"
+  "letterspacing\0ls=-1\0"
+  "tracking\0ls=-1\0"
+  "lineheight\0lh=1.2\0"
+  "leading\0lh=1.2\0"
+  "fontfamily\0font=NAME\0"
+  "family\0font=NAME\0"
+  "justifycontent\0justify=between\0"
+  "alignitems\0align=center\0"
+  "alignself\0self=end\0"
+  "textalign\0center\0"
+  "rotate\0rot=15\0"
+  "rotation\0rot=15\0"
+  "columns\0cols=200,*\0"
+  "gridtemplatecolumns\0cols=200,*\0"
+  "boxshadow\0shadow=4,12,#0004\0"
+  "left\0at=x,y\0"
+  "top\0at=x,y\0"
+  "position\0at=x,y\0"
+  "objectfit\0fit=cover\0"
+  "objectposition\0pos=.5,0\0"
+  "colspan\0span=2x1\0"
+  "maxlines\0fit=2\0"
+  "viewbox\0vb=24\0"
+  "backdropfilter\0blur=20\0"; // names from CSS and other languages -> how it is said here
+static const char wal_[]="bold\0w=800\0"
+  "semibold\0w=600\0"
+  "regular\0w=400\0"
+  "middle\0center\0"
+  "spacebetween\0justify=between\0"
+  "rounded\0r=12\0"
+  "truncate\0fit=1\0"
+  "ellipsis\0fit=1\0"
+  "absolute\0at=x,y\0"
+  "monospace\0mono\0"
+  "hidden\0clip\0"
+  "balance\0bal\0"
+  "transparant\0transparent\0";
+static const char eal_[]="rect\0col\0"
+  "rectangle\0col\0"
+  "div\0col\0"
+  "container\0col\0"
+  "section\0col\0"
+  "frame\0col\0"
+  "card\0col\0"
+  "panel\0col\0"
+  "view\0col\0"
+  "vstack\0col\0"
+  "stack\0col\0"
+  "column\0col\0"
+  "hstack\0row\0"
+  "flex\0row\0"
+  "button\0row\0"
+  "image\0img\0"
+  "picture\0img\0"
+  "photo\0img\0"
+  "label\0text\0"
+  "title\0text\0"
+  "heading\0text\0"
+  "paragraph\0text\0"
+  "span\0text\0"
+  "line\0path\0"
+  "icon\0path\0"
+  "svg\0path\0"
+  "oval\0circle\0"
+  "ellipse\0circle\0"
+  "polygon\0poly\0"
+  "foreach\0each\0"
+  "repeat\0each\0"
+  "const\0let\0"
+  "define\0let\0";
+#define WORDS "left\0center\0right\0start\0end\0bal\0wrap\0clip\0mono\0serif\0none\0"
+static const char*nth(const char*l,int i){while(i--)l+=slen(l)+1;return l;}
+static int dist(const char*a,int n,const char*b,int m){ // letters to change, add, drop or swap
+  u8 d[3][28];for(int j=0;j<=m;j++)d[0][j]=j;for(int i=1;i<=n;i++){u8*o=d[i%3],*p=d[(i-1)%3],*q=d[(i+1)%3];o[0]=i;for(int j=1;j<=m;j++){int v=MIN(MIN(p[j],o[j-1])+1,p[j-1]+(a[i-1]!=b[j-1]));if(i>1&&j>1&&a[i-1]==b[j-2]&&a[i-2]==b[j-1])v=MIN(v,q[j-2]+1);o[j]=v;}}return d[n%3][m];}
+typedef struct{char w[24];int n,best;const char*s;int sn;}Hint;
+static Hint hint(const char*p,int n){Hint h={.best=99};for(int i=0;i<n;i++){char c=p[i];if(c=='-'||c=='_')continue;if(h.n>=24){h.n=0;break;}h.w[h.n++]=c>='A'&&c<='Z'?c+32:c;}return h;}
+static void try_(Hint*h,const char*w,int m,const char*to,int tn){
+  int k=MIN(h->n,m),ok=k<3?0:k<5?1:2;if(!h->n||m>24||h->n>m+ok||m>h->n+ok)return;int v=dist(h->w,h->n,w,m);if(v<=ok&&v<h->best){h->best=v;h->s=to;h->sn=tn;}}
+static void among(Hint*h,const char*l,int pairs){while(*l){int k=slen(l);const char*to=pairs?l+k+1:l;int tn=pairs?slen(to):k;try_(h,l,k,to,tn);l=to+tn+1;}}
+static void wrong(int line,const char*a,const char*s,int n,const Hint*h,const char*all){ // with a guess, or else with all there is
+  if(h->s)err_(line,a,s,n,", did you mean ",h->s,MIN(h->sn,60),"?");else errf(line,a,s,n,all);}
 static int enumv(const char*v,int n){static const signed char m[]={-1,A_START,A_START,A_CENTER,A_END,A_END,A_STRETCH,A_BETWEEN};return m[word(v,n,"start\0left\0center\0end\0right\0stretch\0between\0")+1];}
 static int nums(const char*p,const char*e,float*o,int mx){int n=0;while(p<e&&n<mx){const char*q=p;o[n++]=num(&p,e);if(p==q)return -1;if(p<e&&*p==',')p++;else break;}return p==e?n:-1;}
 static int wfont(int w){return w<500?0:w<700?1:2;}
 
+static void styled(Node*n,Sty*s,const char*t,int tn);
 static int fillwith(Node*n,const char*t,const char*e){ // colours and pictures are separate layers
   Paint p;if(!paint(t,e,&p))return 0;if(p.kind==4)n->im=p.c[0]+1;else n->fill=p;return 1;}
+static void badval(int ln,int key,const char*t,int tn){errf(ln,"bad value",t,tn,nth(forms_,key));}
+static void badkey(int ln,const char*t,int kn,const char*all){Hint h=hint(t,kn);among(&h,kal_,1);among(&h,keys_,0);wrong(ln,"unknown key",t,kn,&h,all);}
+static void unknown(int ln,const char*t,int tn,const char*all){
+  if(*t=='$'){Hint h=hint(t+1,tn-1);for(int i=0;i<nv;i++)try_(&h,vars[i].k,vars[i].kn,vars[i].k-1,vars[i].kn+1);if(h.s){static char b[32];*b='$';cpy(b+1,h.s+1,h.sn-1);h.s=b;}wrong(ln,"no such name",t,tn,&h,"define it first: let NAME value");return;}
+  if(word(t,tn,WORDS)>=0){errf(ln,"only for text:",t,tn,"for the children of a row or col use align= and justify=");return;}
+  Hint h=hint(t,tn);among(&h,wal_,1);among(&h,WORDS,0);if(h.best)among(&h,cn_,0);int k=word(t,tn,keys_);if(k>=0){h.s=nth(forms_,k);h.sn=slen(h.s);}wrong(ln,"unknown word",t,tn,&h,all);}
+static int fontby(int ln,const char*q,int n){ // 0 is the plain one, -1 none
+  if(eq(q,n,"sans"))return 0;if(eq(q,n,"mono"))return 3;if(eq(q,n,"serif"))return 4;int i=5;while(i<nfonts&&!eq(q,n,fname[i]))i++;if(i<nfonts)return i;
+  int r=offer(q,n,0,0);if(r>0)return r;errf(ln,r?"font cannot be used":"font not loaded",q,n,r?"only TrueType outlines work":"add it with -f file.ttf, -f folder/ or -f system");return -1;}
 static void attr(Node*n,const char*t,int tn){
   const char*e=t+tn;int ln=n->line;float v[4];
   if(*t=='@'){if(!fillwith(n,t,e))err(ln,"image not loaded (use -i NAME=file or -i folder/)",t,tn);return;}
-  if(*t=='#'||word(t,tn,"white\0black\0none\0")>=0){if(!fillwith(n,t,e))err(ln,"bad colour",t,tn);return;}
+  u32 cu;int cl=cname(t,e,&cu);if(*t=='#'||(cl&&(cl==tn||t[cl]=='>'||t[cl]=='@'))||eq(t,tn,"none")){if(!fillwith(n,t,e))err(ln,"bad colour",t,tn);return;}
   if((*t>='0'&&*t<='9')||*t=='*'||*t=='_'||*t=='.'){const char*p=t;float a,pa;if(dim(&p,e,&a,&pa)){if(p<e&&*p=='x'){float b,pb;p++;if(dim(&p,e,&b,&pb)&&p==e){n->dw=a;n->dh=b;if(pa<0)n->gw=-pa;else n->pw=pa;if(pb<0)n->gh=-pb;else n->ph=pb;return;}}
-      else if(p==e){if(n->type==T_GRID&&a>0){tracklist(t,e,&n->tc,&n->ntc,0);return;}if(n->type==T_TEXT)n->fs=n->efs=CLAMP(a,1,1200);else n->dw=n->dh=a;return;}}err(ln,"bad size",t,tn);return;}
+      else if(p==e){if(n->type==T_GRID&&a>0){tracklist(t,e,&n->tc,&n->ntc,0);return;}if(n->type==T_TEXT)n->fs=n->efs=CLAMP(a,1,1200);else n->dw=n->dh=a;return;}}errf(ln,"bad size",t,tn,"like 200x90, *x_ or 50%x40");return;}
   const char*q=t;while(q<e&&*q!='=')q++;
   if(q==e){if(n->type==T_TEXT&&(eq(t,tn,"left")||eq(t,tn,"right"))){n->ta=*t=='l'?A_LEFT:A_RIGHT;return;}int a=enumv(t,tn);if(a>=0&&n->type==T_TEXT){n->ta=a;return;}if(a==A_CENTER){n->align=n->just=A_CENTER;return;}switch(word(t,tn,"bal\0wrap\0clip\0mono\0serif\0")){case 0:n->bal=1;return;case 1:n->wrap=1;return;case 2:n->clip=1;return;case 3:n->font=3;return;case 4:n->font=4;return;}
-    err(ln,"unknown word",t,tn);return;}
+    unknown(ln,t,tn,"a size, a colour, key=value, or left center right start end bal wrap clip mono serif");return;}
   int kn=q-t;q++;int vn=e-q;
   enum{K_PAD,K_GAP,K_R,K_COLS,K_ROWS,K_SPAN,K_CELL,K_SELF,K_CORNER,K_FIT,K_POS,K_VB,K_ALIGN,K_JUSTIFY,K_FILL,K_STROKE,K_SHADOW,K_AT,K_FONT,K_ROT,K_SCALE,K_SKEW,K_MATRIX,K_ORIGIN,K_W,K_SIDES,K_NUM};
   // from K_NUM on: plain numbers, stored as they are between two limits
   static const struct{u16 at;float lo,hi;}F[]={{offsetof(Node,smooth),0,1},{offsetof(Node,bl),0,250},{offsetof(Node,sat),0,8},{offsetof(Node,op),0,1},{offsetof(Node,lh),.5f,4},{offsetof(Node,ls),-__builtin_inff(),__builtin_inff()},{offsetof(Node,zoom),.01f,100},{offsetof(Node,inner),.02f,1}};
-  int key=word(t,kn,"pad\0gap\0r\0cols\0rows\0span\0cell\0self\0corner\0fit\0pos\0vb\0align\0justify\0fill\0stroke\0shadow\0at\0font\0rot\0scale\0skew\0matrix\0origin\0w\0sides\0smooth\0blur\0sat\0op\0lh\0ls\0zoom\0inner\0");
+  int key=word(t,kn,keys_);
   #define K(s) (key==s)
-  #define BAD {err(ln,"bad value",t,tn);return;}
+  #define BAD {badval(ln,key,t,tn);return;}
   if(K(K_PAD)){int c=nums(q,e,v,4);if(c==1)v[1]=v[2]=v[3]=v[0];else if(c==2){v[2]=v[0];v[3]=v[1];}else if(c!=4)BAD cpy(n->pad,v,16);}
   else if(K(K_GAP)){int c=nums(q,e,v,2);if(c<1)BAD n->gap=v[0];n->gx=c>1?v[1]:v[0];}
   else if(K(K_R)){int c=nums(q,e,v,4);if(c!=1&&c!=4)BAD for(int i=0;i<4;i++){float z=v[c>1?i:0];n->rr[i]=MAX(z,0);}n->r=n->rr[0];}
@@ -328,19 +485,47 @@ static void attr(Node*n,const char*t,int tn){
   else if(K(K_STROKE)){const char*p=q;n->sw=num(&p,e);if(p==e||*p!=','||!paint(p+1,e,&n->str))BAD}
   else if(K(K_SHADOW)){const char*p=q;n->shy=num(&p,e);if(p==e||*p++!=',')BAD n->shb=num(&p,e);n->shb=CLAMP(n->shb,0,400);if(p==e||*p++!=','||!color(&p,e,&n->shc)||p!=e)BAD}
   else if(K(K_AT)){const char*p=q;n->abs=1;for(int i=0;i<2;i++){u8 m=0;float a=0;if(p<e&&*p=='c'){m=2;p++;}else if(p<e&&(*p=='r'||*p=='b')){m=1;p++;}if(p<e&&*p!=',')a=num(&p,e);if(i){n->ay=a;n->aym=m;}else{n->ax=a;n->axm=m;if(p==e||*p++!=',')BAD}}if(p!=e)BAD}
-  else if(K(K_FONT)){if(eq(q,vn,"mono"))n->font=3;else if(eq(q,vn,"serif"))n->font=4;else if(!eq(q,vn,"sans")){int i=5;while(i<nfonts&&!eq(q,vn,fname[i]))i++;if(i>=nfonts){err(ln,"font not loaded",q,vn);return;}n->font=i;}}
+  else if(K(K_FONT)){int i=fontby(ln,q,vn);if(i>0)n->font=i;}
   else if(K(K_ROT)){if(nums(q,e,v,1)!=1)BAD n->rot=v[0];n->xf=1;}
   else if(K(K_SCALE)||K(K_SKEW)||K(K_ORIGIN)){int c=nums(q,e,v,2);if(c<1||(c<2&&K(K_ORIGIN)))BAD if(c<2)v[1]=K(K_SCALE)?v[0]:0;float*o=K(K_SCALE)?&n->scx:K(K_SKEW)?&n->skx:&n->orx;o[0]=v[0];o[1]=v[1];if(!K(K_ORIGIN))n->xf=1;}
   else if(K(K_MATRIX)){float a[17];int c=nums(q,e,a,17);if(c!=6&&c!=16)BAD float*m=n->mat=alloc(36);if(failed)return;n->xf=1;static const u8 I[2][9]={{0,2,4,1,3,5,6,6,7},{0,4,12,1,5,13,3,7,15}};a[c]=1;if(c==6){a[6]=0;a[7]=1;}for(int i=0;i<9;i++)m[i]=a[I[c==16][i]];}
   else if(key>=0){if(nums(q,e,v,1)!=1)BAD if(key>=K_NUM)*(float*)((char*)n+F[key-K_NUM].at)=CLAMP(v[0],F[key-K_NUM].lo,F[key-K_NUM].hi);
     else if(K(K_W)){n->wf=wfont(v[0]);if(n->font<3)n->font=n->wf;}else if(K(K_FIT))n->maxl=MAX(1,(int)v[0]);else n->sides=CLAMP((int)v[0],3,64);}
-  else err(ln,"unknown key (pad gap align justify self cols rows span cell fill stroke shadow blur sat r corner smooth clip at op rot scale skew matrix origin w lh ls fit pos zoom font vb sides inner)",t,kn);
+  else badkey(ln,t,kn,"pad gap r cols rows span cell self corner fit pos vb align justify fill stroke shadow at font rot scale skew matrix origin w sides smooth blur sat op lh ls zoom inner");
 }
+// Part of a text with its own look: "plain {bold|w=800 #e4002b} plain". They nest; \{ is a plain brace, and so is one without a |
+#define INSIDE "inside {} use a size, a colour, w= ls= font= mono serif; a plain brace is \\{"
+static void wholeonly(int ln,const char*t,int tn){errf(ln,"only for a whole element:",t,tn,INSIDE);}
+static void styled(Node*n,Sty*s,const char*t,int tn){
+  const char*e=t+tn,*p=t,*q=t;int ln=n->line;u32 cu;while(q<e&&*q!='=')q++;
+  if((*t>='0'&&*t<='9')||*t=='.'){float v=num(&p,e);if(p!=e)errf(ln,"bad size",t,tn,"like 32");else s->k=CLAMP(v,1,1200)/n->fs;return;}
+  if(*t=='#'||*t=='@'||eq(t,tn,"none")||cname(t,e,&cu)){if(paint(t,e,&s->fill)){s->own=1;return;}if(*t=='@'||*t=='#'){err(ln,*t=='@'?"image not loaded (use -i NAME=file or -i folder/)":"bad colour",t,tn);return;}}
+  if(q==e){if(eq(t,tn,"mono"))s->font=3;else if(eq(t,tn,"serif"))s->font=4;else if(word(t,tn,WORDS)>=0)wholeonly(ln,t,tn);else unknown(ln,t,tn,INSIDE);return;}
+  float v;int k=word(t,q-t,"w\0ls\0font\0");q++;
+  if(k==2){int i=fontby(ln,q,e-q);if(i>=0)s->font=i?i:s->wf;return;}
+  if(k<0){if(word(t,q-1-t,keys_)>=0)wholeonly(ln,t,tn);else badkey(ln,t,q-1-t,INSIDE);return;}
+  if(nums(q,e,&v,1)!=1){badval(ln,word(t,q-1-t,keys_),t,tn);return;}
+  if(k)s->ls=v;else{s->wf=wfont(v);if(s->font<3)s->font=s->wf;}
+}
+static int*braces(const char*s,int n){ // for each { that has a | and its }: where the | is; for that |, where the } is; else 0
+  int*m=alloc(4*n+4),*up=alloc(4*n+4),cur=0;if(failed)return m;zero(m,4*n+4);
+  for(int i=0;i<n;i++){char c=s[i];if(c=='\\'&&i+1<n&&(s[i+1]=='{'||s[i+1]=='}'))i++;else if(c=='{'){up[i]=cur;cur=i+1;}else if(!cur)continue;else if(c=='|')m[cur-1]=i;else if(c=='}'){int o=cur-1,b=m[o];cur=up[o];if(b&&b+1<i)m[b]=i;else m[o]=0;}}
+  while(cur){m[cur-1]=0;cur=up[cur-1];}return m;
+}
+static int differ(const void*a,const void*b,int n){for(int i=0;i<n;i++)if(((const u8*)a)[i]!=((const u8*)b)[i])return 1;return 0;}
+static int hasbrace(const char*s,int n){for(int i=0;i<n;i++)if(s[i]=='{')return 1;return 0;}
 static void shape(Node*n){ // utf-8 -> positioned glyphs, one paragraph at a time
-  int cap=n->sl*3+16;n->gl=alloc(cap*sizeof(GL));u32*cp=alloc(n->sl*4+4);u8*t=alloc(n->sl*3+8);if(failed)return;const u8*p=(const u8*)n->s,*e=p+n->sl;int k=0,c=0,fl=0;
-  for(;;){u32 u=0;int end=p>=e;if(!end){u=*p++;int x=u<0x80?0:u<0xc0?0:u<0xe0?1:u<0xf0?2:3;if(u>=0x80&&!x)u=0xfffd;else if(x){u&=0x3f>>x;while(x--&&p<e&&(*p&0xc0)==0x80)u=u<<6|(*p++&63);if(u>0x10ffff)u=0xfffd;}if(u=='\\'&&p<e&&*p=='n'){p++;u='\n';}}
-    if(end||u=='\n'){if(c)k+=para(n->font,n->wf,cp,c,n->gl+k,cap-k-1,&fl,t,t+n->sl,t+2*n->sl);if(end)break;if(k<cap)n->gl[k++]=(GL){.fl=2};c=0;}else cp[c++]=u;}
+  int sl=n->sl,cap=sl*3+16;n->gl=alloc(cap*sizeof(GL));u32*cp=alloc(sl*4+4);u8*t=alloc(sl*4+8),*st=t+3*sl;if(failed)return;const u8*p=(const u8*)n->s,*e=p+sl;int k=0,c=0,fl=0;
+  static Sty S[256];struct{int bar;u8 was;}up[16];int ns=1,cur=0,d=0,*m=hasbrace(n->s,sl)?braces(n->s,sl):0;if(failed)return;zero(S,sizeof*S);S->k=1;S->ls=n->ls;S->font=n->font;S->wf=n->wf;nlack=0;*st=0;
+  for(;;){u32 u=0;int end=p>=e;
+    if(m&&!end){int i=p-(const u8*)n->s;if(d&&i==up[d-1].bar){p=e-sl+m[i]+1;cur=up[--d].was;continue;}
+      if(*p=='{'&&m[i]){if(d==16||ns==256){err(n->line,d==16?"styles nested too deep":"too many styles in one text",0,0);break;}
+        Sty*s=S+ns;*s=S[cur];s->s=n->s+i+1;s->sl=m[i]-i-1;const char*a=n->s+m[i]+1,*b=n->s+m[m[i]];while(a<b){while(a<b&&*a==' ')a++;const char*w=a;while(a<b&&*a!=' ')a++;if(a>w)styled(n,s,w,a-w);}if(failed)return;
+        int j=0;while(j<ns&&differ(S+j,s,offsetof(Sty,s)))j++;ns+=j==ns;up[d].bar=m[i];up[d++].was=cur;cur=j;p++;continue;}}
+    if(!end){u=*p++;int x=u<0x80?0:u<0xc0?0:u<0xe0?1:u<0xf0?2:3;if(u>=0x80&&!x)u=0xfffd;else if(x){u&=0x3f>>x;while(x--&&p<e&&(*p&0xc0)==0x80)u=u<<6|(*p++&63);if(u>0x10ffff)u=0xfffd;}if(u=='\\'&&p<e){if(*p=='n'){p++;u='\n';}else if(*p=='{'||*p=='}')u=*p++;}}
+    if(end||u=='\n'){if(c)k+=para(S,st,cp,c,n->gl+k,cap-k-1,&fl,t,t+sl,t+2*sl);if(end)break;if(k<cap)n->gl[k++]=(GL){.fl=2};c=0;}else{st[c]=cur;cp[c++]=u;}}
   n->miss=fl;n->ng=k;for(int i=0;i<k&&!n->rtl;i++)n->rtl=n->gl[i].fl>>5&1;
+  n->ns=ns;n->sty=alloc(ns*sizeof(Sty));if(nlack)n->lack=alloc(4*nlack+4);if(failed)return;cpy(n->sty,S,ns*sizeof(Sty));if(nlack){cpy(n->lack,lack,4*nlack);n->lack[nlack]=0;}
 }
 static int block(int li,int mini,Node*par,Env*env,int depth);
 static int stmt(int li,Node*par,Env*env,int depth){
@@ -350,35 +535,37 @@ static int stmt(int li,Node*par,Env*env,int depth){
   if(has){char*b=alloc(ln->n+4096);if(failed)return nl;char*o=b,*oe=b+ln->n+4000;while(p<e){if(*p=='$'&&p+1<e){const char*v=0;int vn=0,sk=0;
         if(p[1]>='1'&&p[1]<='9'){int i=p[1]-'1';sk=2;if(env&&i<env->c){v=env->a[i];vn=env->n[i];}else v="";}
         else{int best=-1;for(int i=0;i<nv;i++){int m=1;for(int j=0;j<vars[i].kn;j++)if(p+1+j>=e||p[1+j]!=vars[i].k[j]){m=0;break;}if(m&&(best<0||vars[i].kn>=vars[best].kn))best=i;}if(best>=0){v=vars[best].v;vn=vars[best].vn;sk=1+vars[best].kn;}}
-        if(v){if(o+vn>oe){err(no,"line too long",0,0);return nl;}cpy(o,v,vn);o+=vn;p+=sk;continue;}}
+        if(v){if(o+vn>oe){err(no,"line too long",0,0);return end;}cpy(o,v,vn);o+=vn;p+=sk;continue;}}
       if(o>=oe)break;*o++=*p++;}p=b;e=o;}
   const char*w=p;while(p<e&&*p!=' ')p++;int wn=p-w;
   if(eq(w,wn,"let")){while(p<e&&*p==' ')p++;const char*k=p;while(p<e&&*p!=' ')p++;int kn=p-k;while(p<e&&*p==' ')p++;if(nv<64&&kn)vars[nv++]=(Var){k,kn,p,(int)(e-p)};return li+1;}
-  if(eq(w,wn,"each")){if(depth>24){err(no,"nested too deep",0,0);return nl;}
-    while(p<e){while(p<e&&*p==' ')p++;if(p>=e)break;Env v={0};const char*q;char stop=' ';if(*p=='"'){p++;stop='"';}q=p;
-      while(1){if(p>=e||*p==stop||*p=='|'){if(v.c<9){v.a[v.c]=q;v.n[v.c++]=p-q;}if(p<e&&*p=='|'){p++;q=p;continue;}break;}p++;}
+  if(eq(w,wn,"each")){if(depth>24){fatal(no,"nested too deep");return nl;}
+    while(p<e){while(p<e&&*p==' ')p++;if(p>=e)break;Env v={0};const char*q;char stop=' ';int*m=0;if(*p=='"'){p++;stop='"';int k=0;while(p+k<e&&p[k]!='"')k++;if(hasbrace(p,k))m=braces(p,k);if(failed)return nl;}q=p;
+      for(const char*b=p;;){if(m&&p<e&&*p=='{'&&m[p-b]){p=b+m[m[p-b]]+1;continue;} // the bars inside {} belong to the text
+        if(p>=e||*p==stop||*p=='|'){if(v.c<9){v.a[v.c]=q;v.n[v.c++]=p-q;}if(p<e&&*p=='|'){p++;q=p;continue;}break;}p++;}
       if(p<e)p++;block(li+1,ind+1,par,&v,depth+1);if(failed)return nl;}
     return end;}
   Node*n;
-  int k=word(w,wn,"canvas\0row\0grid\0col\0box\0circle\0spacer\0text\0img\0path\0poly\0triangle\0hexagon\0star\0");
-  if(k<0){err(no,"unknown element (canvas row col grid text img circle triangle hexagon star poly path spacer each let)",w,wn);return nl;}
+  static const char el[]="canvas\0row\0grid\0col\0box\0circle\0spacer\0text\0img\0path\0poly\0triangle\0hexagon\0star\0each\0let\0";
+  int k=word(w,wn,el);errl=0;if(k<0){Hint h=hint(w,wn);among(&h,eal_,1);among(&h,el,0);wrong(no,"unknown element",w,wn,&h,"canvas row col grid text img circle triangle hexagon star poly path spacer each let");
+    if(h.s)k=word(h.s,h.sn,el);if(k>13)return end;if(k<0){k=3;p=e;}} // go on as if it were the likeliest one, to find what else is wrong
   if(!k)n=root,n->line=no;else n=mk(k==1?T_ROW:k==2?T_GRID:k==7?T_TEXT:k==8?T_IMG:k>8?T_PATH:T_BOX,par,no);
   if(k==5){for(int i=0;i<4;i++)n->rr[i]=1e5f;n->r=1e5f;n->align=n->just=A_CENTER;}
   n->out=k>8;if(k==6)n->dw=n->dh=FILL;if(k==9)n->dw=n->dh=24;
   if(k>9){n->dw=n->dh=100;n->sides=*w=='t'?3:*w=='s'?5:6;n->inner=*w=='s'?.45f:0;}
   while(p<e&&!failed){while(p<e&&*p==' ')p++;if(p>=e)break;
-    if(*p=='"'){const char*q=++p;while(p<e&&*p!='"')p++;if(p>=e){err(no,"unclosed quote",0,0);return nl;}n->s=q;n->sl=p-q;p++;}
+    if(*p=='"'){const char*q=++p;while(p<e&&*p!='"')p++;n->s=q;n->sl=p-q;if(p>=e)err(no,"unclosed quote",0,0);else p++;}
     else{const char*q=p;while(p<e&&*p!=' ')p++;attr(n,q,p-q);}}
   if(failed)return nl;
-  n->efs=n->fs;if(n->type==T_TEXT){if(!n->s){err(no,"text needs a \"string\"",0,0);return nl;}shape(n);}
+  n->efs=n->fs;if(n->type==T_TEXT){if(n->s)shape(n);else if(errl!=no)err(no,"text needs a \"string\"",0,0);}
   if(n==root)return li+1;
-  if(n->type==T_IMG&&!n->im){err(no,"img needs a picture: img @NAME",0,0);return nl;}
-  if(end>li+1){if(n->out)n->type=T_BOX;if(n->type>=T_TEXT){err(no,"this element cannot have children",0,0);return nl;}if(depth>24){err(no,"nested too deep",0,0);return nl;}block(li+1,ind+1,n,env,depth+1);}
+  if(n->type==T_IMG&&!n->im&&errl!=no)err(no,"img needs a picture: img @NAME",0,0);
+  if(end>li+1){if(n->out)n->type=T_BOX;if(n->type>=T_TEXT){err(no,"this element cannot have children",0,0);n->type=T_BOX;}if(depth>24){fatal(no,"nested too deep");return nl;}block(li+1,ind+1,n,env,depth+1);}
   return end;
 }
 static int block(int li,int mini,Node*par,Env*env,int depth){
   if(li>=nl||L[li].ind<mini)return li;int ind=L[li].ind;
-  while(li<nl&&!failed&&L[li].ind>=mini){if(L[li].ind!=ind){err(L[li].no,"inconsistent indentation",0,0);break;}li=stmt(li,par,env,depth);}
+  while(li<nl&&!failed&&L[li].ind>=mini){if(L[li].ind!=ind){err(L[li].no,"inconsistent indentation",0,0);ind=L[li].ind;}li=stmt(li,par,env,depth);}
   return li;
 }
 static void parse(const char*s,int n){
@@ -391,19 +578,21 @@ static void parse(const char*s,int n){
 
 FAST
 // ---------- layout ----------
-typedef struct{int a,b;float w;}TL;
+typedef struct{int a,b;float w,k;}TL; // letters a..b; k: height over that of a plain line
 static TL tl[512];
-#define EM(g) (size/fonts[(g)->f].upem)
+#define EM(g) (size*S[(g)->st].k/fonts[(g)->f].upem)
 static int wrap(Node*n,float size,float maxw){ // greedy, in reading order; fills tl[]
-  float x=0,lx=0;int a=0,e=-1,nx=0,c=0;GL*g=n->gl; // e: where the line may end, nx: where the next one starts
+  const Sty*S=n->sty;float x=0,lx=0;int a=0,e=-1,nx=0,c=0;GL*g=n->gl; // e: where the line may end, nx: where the next one starts
   for(int i=0;i<=n->ng;i++){
-    if(i==n->ng||g[i].fl&2){if(c<512)tl[c++]=(TL){a,i,x};a=i+1;x=0;e=-1;continue;}
-    float ls=g[i].fl&4?0:n->ls,ad=g[i].adv*EM(g+i)+ls;int space=g[i].fl&1;
+    if(i==n->ng||g[i].fl&2){if(c<512)tl[c++]=(TL){a,i,x,1};a=i+1;x=0;e=-1;continue;}
+    float ls=g[i].fl&4?0:S[g[i].st].ls,ad=g[i].adv*EM(g+i)+ls;int space=g[i].fl&1;
     if(space){e=i;nx=i+1;lx=x;}else if(g[i].fl&8&&i>a){e=nx=i;lx=x;}
-    if(!space&&x+ad-MAX(ls,0)>maxw+.01f&&e>=0){if(c<512)tl[c++]=(TL){a,e,lx};a=nx;x=0;for(int j=a;j<i;j++)x+=g[j].adv*EM(g+j)+(g[j].fl&4?0:n->ls);e=-1;}
+    if(!space&&x+ad-MAX(ls,0)>maxw+.01f&&e>=0){if(c<512)tl[c++]=(TL){a,e,lx,1};a=nx;x=0;for(int j=a;j<i;j++)x+=g[j].adv*EM(g+j)+(g[j].fl&4?0:S[g[j].st].ls);e=-1;}
     x+=ad;}
   return c;
 }
+static float tall(Node*n,int c){ // height of the first c lines, in plain ones: each is as tall as its largest letter asks
+  if(n->ns<2)return c;float s=0;for(int i=0;i<c;i++){TL*t=tl+i;t->k=1;for(int j=t->a;j<t->b;j++)t->k=MAX(t->k,n->sty[n->gl[j].st].k);s+=t->k;}return s;}
 static float widest(int c){float m=0;for(int i=0;i<c;i++)m=MAX(m,tl[i].w);return m;}
 static int fit(Node*n,float maxw,float*mw){
   float s=n->fs;int c;for(;;){c=wrap(n,s,maxw);*mw=widest(c);if(!n->maxl||(c<=n->maxl&&*mw<=maxw+.5f)||s<=8)break;s=MAX(8,s*.96f);}
@@ -477,7 +666,7 @@ static void measure(Node*n,float mw,float fw,float*ow,float*oh){
   if(fw<0&&n->dw>=0)fw=n->dw;
   for(int i=0;i<n->mn;i++)if(n->memo[i].mw==mw&&n->memo[i].fw==fw){*ow=n->memo[i].w;*oh=n->memo[i].h;return;}
   float w=0,h=0,av=fw>=0?fw:mw;
-  if(n->type==T_TEXT){int c=fit(n,av,&w);w=fw>=0?fw:MIN(icl(w),MAX(av,w));h=c*n->efs*n->lh;}
+  if(n->type==T_TEXT){int c=fit(n,av,&w);w=fw>=0?fw:MIN(icl(w),MAX(av,w));h=tall(n,c)*n->efs*n->lh;}
   else if(n->type==T_PATH){w=fw>=0?fw:MAX(n->dw,0);h=MAX(n->dh,0);}
   else if(n->type==T_IMG){float as=imgs[n->im-1].w/(float)imgs[n->im-1].h;w=fw>=0?fw:n->dh>=0?n->dh*as:MIN((float)imgs[n->im-1].w,av);h=n->dh>=0?n->dh:w/as;}
   else{float px=n->pad[1]+n->pad[3],py=n->pad[0]+n->pad[2],iw=MAX(0,av-px);int k=kids(n);u32 save=ap;
@@ -516,12 +705,13 @@ static void place(Node*n,float x,float y,float w,float h){ // child arrays stay 
 // ---------- display list ----------
 enum{O_RECT,O_RING,O_SHADOW,O_GLYPHS,O_PATH,O_BLUR,O_SOFT};
 struct Corner;struct Im;struct Clip;
-typedef struct{Glyph*g;int x,y;}GP;
-typedef struct Op{u8 t,opaque,yinv,xinv;int x0,y0,x1,y1;int bx0,by0,bx1,by1;float r,sw;Paint*p;float op;u32 solid;u32*lut;float gx,gy,gc;float rx,ry,cx,cy;
+typedef struct{Glyph*g;int x,y;u32 c;u8 own,st;}GP; // own: painted in c, whatever the text is
+typedef struct Op{u8 t,opaque,yinv,xinv,st;int x0,y0,x1,y1;int bx0,by0,bx1,by1;float r,sw;Paint*p;float op;u32 solid;u32*lut;float gx,gy,gc;float rx,ry,cx,cy;
   GP*gp;int ngp;u8*tab;int tw,th;Seg*sg;int nsg;int*bk;int*bi;u32*hrow;int sx0;float sk;Node*n;u32*hist;struct Corner*ct;float*sm;int ss,gx0,gy0,gw,gh,from;float*pj;struct Im*im;struct Clip*cl;}Op;
-static Op ops[60000];static int nop;static int W,H,S;static int want_check;
+static Op ops[60000];static int nop;static u8 curst; // style being drawn
+static int W,H,S;static int want_check;
 static struct Clip*curclip_(void);
-NOI Op*newop(int t,Node*n){if(nop>=60000){failed=2;return ops;}Op*o=ops+nop++;zero(o,sizeof*o);o->t=t;o->n=n;o->cl=curclip_();return o;}
+NOI Op*newop(int t,Node*n){if(nop>=60000){failed=2;return ops;}Op*o=ops+nop++;zero(o,sizeof*o);o->t=t;o->n=n;o->st=curst;o->cl=curclip_();return o;}
 // ---------- transforms ----------
 // A transformed element is not drawn and then warped: its outlines are mapped to the canvas and filled there,
 // so text and edges stay sharp. Its paints are looked up through the inverse matrix.
@@ -648,19 +838,34 @@ static int*visual(GL*g,int n,int base){ // reading order -> left-to-right drawin
   return o;
 }
 static void emit(Node*n,float op);
+typedef struct Ink{struct Ink*next;Segs s;Paint p;}Ink; // one layer of a colour letter under a transform
+static void text_op(Node*n,float op){
+  float mw;Font*f=font(n->font);int c=fit(n,n->w+.05f,&mw),ns=n->ns;float size=n->efs,u=size/f->upem,lh=n->efs*n->lh,base=(lh-(f->asc-f->desc)*u)/2+f->asc*u,top=0;const Sty*S=n->sty;GL*gl=n->gl;
+  n->nl=c;n->tk=tall(n,c);n->shx=mw;float hh=n->tk*lh;u32*hist=0;if(want_check){hist=alloc(65*4*ns);if(failed)return;zero(hist,65*4*ns);}
+  TL tmp[512];cpy(tmp,tl,c*sizeof(TL));Segs*ts=0;Ink*ink=0,**last=&ink;if(CT){ts=alloc(ns*sizeof(Segs));if(failed)return;zero(ts,ns*sizeof(Segs));}
+  for(int i=0;i<c;i++){TL t=tmp[i];float ly=n->y+top*lh+base*t.k;top+=t.k;if(t.b<=t.a)continue;int al=n->ta,rt=gl[t.a].fl>>5&1;if(al==A_START)al=rt?A_RIGHT:A_LEFT;else if(al==A_END)al=rt?A_LEFT:A_RIGHT;float x=n->x+(al==A_CENTER?(n->w-t.w)/2:al==A_RIGHT?n->w-t.w:0);int y=rnd(ly);
+    if(!CT&&(y+n->efs*t.k<0||y-n->efs*t.k*1.5f>H))continue;
+    int k=0,m=t.b-t.a,*vo=0,room=m,g;u32 at,tc;u64 seen[4]={0};if(!CT)for(int z=t.a;z<t.b;z++)if(fonts[gl[z].f].colr)room+=tints(fonts+gl[z].f,gl[z].g,&at);
+    GP*gp=alloc(room*sizeof(GP));if(failed)return;if(n->rtl||lvls(gl+t.a,m)){vo=visual(gl+t.a,m,rt);if(failed)return;}
+    for(int z=0;z<m;z++){GL*q=gl+t.a+(vo?vo[z]:z);const Sty*s=S+q->st;Font*F=fonts+q->f;float sz=size*s->k,v=sz/F->upem;int lay=q->g&&!(q->fl&1)?tints(F,q->g,&at):0;
+      if(!q->g||q->fl&1);
+      else if(CT)for(int l=0;l<MAX(lay,1);l++){Segs*to=ts+q->st;g=q->g;if(lay&&tint(F,at+4*l,&g,&tc)){Ink*w=alloc(sizeof(Ink));if(failed)return;zero(w,sizeof*w);w->p.kind=w->p.n=1;w->p.c[0]=tc;*last=w;last=&w->next;to=&w->s;}
+          use(F);gparts=64;glyph_segs(F,g,v,x+q->dx*v,ly-q->dy*v,to,0);if(failed)return;}
+      else if(x>-2000&&x<W+10){float px=x+q->dx*v;int s4=ifl(px*4+.5f),ix=s4>>2,yy=y-rnd(q->dy*v);
+        for(int l=0;l<MAX(lay,1);l++){int own=0;g=q->g;if(lay)own=tint(F,at+4*l,&g,&tc);Glyph*G=glyph(q->f,g,sz,s4&3);if(!G->w||(own&&!(tc>>24)))continue;gp[k++]=(GP){G,ix+G->x,yy+G->y,own?scale8(premul(tc),(u32)rnd(op*255)):0,own,q->st};seen[q->st>>6]|=1ull<<(q->st&63);}}
+      x+=q->adv*v+(q->fl&4?0:s->ls);}
+    for(int s=0;s<ns&&k;s++){if(!(seen[s>>6]>>(s&63)&1))continue;int h=0;GP*p=gp;for(int z=0;z<k;z++)h+=gp[z].st==s;if(h<k){p=alloc(h*sizeof(GP));if(failed)return;h=0;for(int z=0;z<k;z++)if(gp[z].st==s)p[h++]=gp[z];}
+      int a=1<<30,b=1<<30,cc=-(1<<30),d=-(1<<30);for(int z=0;z<h;z++){GP*q=p+z;a=MIN(a,q->x);b=MIN(b,q->y);cc=MAX(cc,q->x+q->g->w);d=MAX(d,q->y+q->g->h);}
+      curst=s;Op*o=newop(O_GLYPHS,n);curst=0;o->gp=p;o->ngp=h;int im=S[s].own?S[s].fill.kind==4:n->im;
+      if(im)setimg(o,S[s].own?(int)S[s].fill.c[0]:n->im-1,n,op,n->x,n->y,n->w,hh);else{setpaint(o,S[s].own?(Paint*)&S[s].fill:&n->fill,op,n->x,n->y,n->w,n->h);if(hist)o->hist=hist+65*s;}if(failed)return;bounds(o,a,b,cc,d);}}
+  if(!CT)return;
+  for(int s=0;s<ns;s++)if(ts[s].n){int own=S[s].own,im=own?S[s].fill.kind==4?(int)S[s].fill.c[0]+1:0:n->im;mapsegs(ts+s);curst=s;layer(n,ts+s,own?(Paint*)&S[s].fill:&n->fill,im,op,im?hh:n->h,im||!hist?0:hist+65*s);curst=0;}
+  for(Ink*w=ink;w&&!failed;w=w->next)if(w->s.n){mapsegs(&w->s);layer(n,&w->s,&w->p,0,op,n->h,0);}
+}
 static void emit_(Node*n,float op){
   int x0=rnd(n->x),y0=rnd(n->y),x1=rnd(n->x+n->w),y1=rnd(n->y+n->h);
-  if(n->type==T_TEXT&&!n->fill.kind){n->fill.kind=n->fill.n=1;n->fill.c[0]=0;}
-  if(n->type==T_TEXT){float mw,size;Font*f=font(n->font);int c=fit(n,n->w+.05f,&mw);n->nl=c;size=n->efs;float u=size/f->upem,lh=n->efs*n->lh,base=(lh-(f->asc-f->desc)*u)/2+f->asc*u;u32*hist=0;GL*gl=n->gl;
-    if(want_check){hist=alloc(65*4);if(failed)return;zero(hist,65*4);}n->shx=mw;
-    TL tmp[512];cpy(tmp,tl,c*sizeof(TL));Segs ts={0};
-    for(int i=0;i<c;i++){TL t=tmp[i];if(t.b<=t.a)continue;int al=n->ta,rt=gl[t.a].fl>>5&1;if(al==A_START)al=rt?A_RIGHT:A_LEFT;else if(al==A_END)al=rt?A_LEFT:A_RIGHT;float x=n->x+(al==A_CENTER?(n->w-t.w)/2:al==A_RIGHT?n->w-t.w:0);int y=rnd(n->y+i*lh+base);
-      if(!CT&&(y+n->efs<0||y-n->efs*1.5f>H))continue;
-      GP*gp=alloc((t.b-t.a)*sizeof(GP));if(failed)return;int k=0,a=1<<30,b=1<<30,cc=-(1<<30),d=-(1<<30);
-      int m=t.b-t.a,*vo=0;if(n->rtl||lvls(gl+t.a,m)){vo=visual(gl+t.a,m,rt);if(failed)return;}
-      for(int z=0;z<m;z++){GL*q=gl+t.a+(vo?vo[z]:z);float v=size/fonts[q->f].upem;if(CT){if(q->g&&!(q->fl&1)){Font*F=fonts+q->f;use(F);gparts=64;glyph_segs(F,q->g,v,x+q->dx*v,n->y+i*lh+base-q->dy*v,&ts,0);if(failed)return;}}else if(q->g&&!(q->fl&1)&&x>-2000&&x<W+10){float px=x+q->dx*v;int s4=ifl(px*4+.5f),ix=s4>>2,yy=y-rnd(q->dy*v);Glyph*G=glyph(q->f,q->g,size,s4&3);if(G->w){gp[k++]=(GP){G,ix+G->x,yy+G->y};a=MIN(a,ix+G->x);b=MIN(b,yy+G->y);cc=MAX(cc,ix+G->x+G->w);d=MAX(d,yy+G->y+G->h);}}x+=q->adv*v+(q->fl&4?0:n->ls);}
-      if(!k)continue;Op*o=newop(O_GLYPHS,n);o->gp=gp;o->ngp=k;if(n->im)setimg(o,n->im-1,n,op,n->x,n->y,n->w,c*lh);else{setpaint(o,&n->fill,op,n->x,n->y,n->w,n->h);o->hist=hist;}if(failed)return;bounds(o,a,b,cc,d);}
-    if(ts.n){mapsegs(&ts);layer(n,&ts,&n->fill,n->im,op,n->im?c*lh:n->h,n->im?0:hist);}return;}
+  if(n->type==T_TEXT)for(int i=0;i<n->ns;i++){Paint*p=i?&n->sty[i].fill:&n->fill;if(!p->kind){p->kind=p->n=1;p->c[0]=0;}}
+  if(n->type==T_TEXT){text_op(n,op);return;}
   if(n->out)path_op(n,op);else if(CT)boxed(n,op);if(n->out||CT){if(!n->clip)for(Node*c=n->first;c;c=c->next)emit(c,op);return;}
   float r=MIN(n->r,MIN(x1-x0,y1-y0)/2.f),E=0;if(x1>x0&&y1>y0){int bw=x1-x0,bh=y1-y0,from=nop;struct Corner*ct=0;
     if(bw<=8192&&bh<=8192&&(n->corner||n->smooth>0||n->rr[0]!=n->rr[1]||n->rr[0]!=n->rr[2]||n->rr[0]!=n->rr[3])&&n->rr[0]+n->rr[1]+n->rr[2]+n->rr[3]>0){ct=corners(n,bw,bh,0,&E);r=E;}if(failed)return;
@@ -747,6 +952,7 @@ static void layers(Node*n,Segs*f,Segs*k,float op,int box){ // everything an elem
 static void boxed(Node*n,float op){ // a box under a transform
   Segs f={0},k={0};outline(n,0,&f);if(n->sw>0&&n->str.kind&&f.n){for(int i=0;i<f.n;i++){k.x=f.s[i].x0;k.y=f.s[i].y0;seg(&k,f.s[i].x1,f.s[i].y1);}float s=MIN(n->sw,MIN(n->w,n->h)/2);outline(n,s,&k);}if(!failed)layers(n,&f,&k,op,1);
 }
+static int dry; // only look for errors
 static void path_op(Node*n,float op){
   const char*p=n->s,*e=p?p+n->sl:p;Segs g={0};float k=n->w/n->vb,ky=n->vbh>0?n->h/n->vbh:k,ox=n->x,oy=n->y,x=0,y=0,sx=0,sy=0,lx=0,ly=0;char c=0,pc=0;
   int starts[1024],ns=0;
@@ -771,7 +977,7 @@ static void path_op(Node*n,float op){
     else if(C=='Z'){if(g.x!=PX(sx)||g.y!=PY(sy))seg(&g,PX(sx),PY(sy));x=sx;y=sy;c=0;}
     else{err(n->line,"bad path command",&c,1);return;}
     pc=C;}
-  if(failed||!g.n)return;Segs f={0},o={0};int kids_=n->clip&&n->first;
+  if(failed||dry||!g.n)return;Segs f={0},o={0};int kids_=n->clip&&n->first;
   if(n->fill.kind||n->im||kids_||n->bl>0)for(int i=0;i<ns;i++){int a=starts[i],b=i+1<ns?starts[i+1]:g.n;if(a==b)continue;for(int j=a;j<b;j++){f.x=g.s[j].x0;f.y=g.s[j].y0;seg(&f,g.s[j].x1,g.s[j].y1);}if(f.x!=g.s[a].x0||f.y!=g.s[a].y0)seg(&f,g.s[a].x0,g.s[a].y0);}
   if(n->sw>0&&n->str.kind){float r=n->sides?n->sw/2:n->sw*k/2;for(int j=0;j<g.n;j++){Seg s=g.s[j];float dx=s.x1-s.x0,dy=s.y1-s.y0,l=sq(dx*dx+dy*dy);if(l<1e-5f)continue;dx*=r/l;dy*=r/l;
       o.x=s.x0+dy;o.y=s.y0-dx;seg(&o,s.x1+dy,s.y1-dx);seg(&o,s.x1-dy,s.y1+dx);seg(&o,s.x0-dy,s.y0+dx);seg(&o,s.x0+dy,s.y0-dx);
@@ -981,9 +1187,9 @@ static void draw(Op*o,u32*fb,long stride,int ya,int yb,int full){ // rows [ya,yb
         int m=z+l;for(int i=0;i<m;i++){u32 v=t[MIN(i,n-1)];if(i>=z+f)v=(v*(255-cc[i-z-f])+127)/255;lm[i]=v;}zero(lm+m,VPX);mclip(r,o->x0,lm,m,0);
         KC(rev)(cov,lm,m);zero(cov+m,VPX);mclip(r,o->x1-m,cov,m,0);break;}mclip(r,o->x0,t,n,0);
       span(r,MAX(o->x0+n,0),MIN(o->x1-n,W),t[n-1]);int rn=MIN(n,o->x1-o->x0-n);u8*m=cov;KC(rev)(m,t,rn);zero(m+rn,VPX);mclip(r,o->x1-rn,m,rn,0);break;}
-    case O_GLYPHS:if(o->hist&&!quiet)for(int i=0;i<o->ngp;i++){GP*g=o->gp+i;int gy=y-g->y;if(gy>=0&&gy<g->g->h)probe(o,r,g->x,g->g->b+gy*g->g->st,g->g->w);} // before any ink of this line
-      for(int i=0;i<o->ngp;i++){GP*g=o->gp+i;int gy=y-g->y;if(gy<0||gy>=g->g->h||g->x>=W)continue;const u8*m=g->g->b+gy*g->g->st;
-        if(g->x>=0)mspan(r,g->x,m,MIN(g->g->w,W-g->x));else mclip(r,g->x,m,g->g->w,0);}break;
+    case O_GLYPHS:if(o->hist&&!quiet)for(int i=0;i<o->ngp;i++){GP*g=o->gp+i;int gy=y-g->y;if(!g->own&&gy>=0&&gy<g->g->h)probe(o,r,g->x,g->g->b+gy*g->g->st,g->g->w);} // before any ink of this line
+      for(int i=0;i<o->ngp;i++){GP*g=o->gp+i;int gy=y-g->y;if(gy<0||gy>=g->g->h||g->x>=W)continue;const u8*m=g->g->b+gy*g->g->st;int was=ssolid;u32 wc=scol;if(g->own){ssolid=1;scol=g->c;}
+        if(g->x>=0)mspan(r,g->x,m,MIN(g->g->w,W-g->x));else mclip(r,g->x,m,g->g->w,0);ssolid=was;scol=wc;}break;
     }}
 }
 static void changes(void){ // which rows can differ from the row above
@@ -1057,6 +1263,9 @@ static void builtin(void){if(!nfonts)nfonts=5;}
 __attribute__((used)) EXPORT(addfont) int PUB(tz_font)(const char*name,int nl_,const u8*d,u32 len){
   builtin();if(nl_<1||nl_>30)return 3;for(int i=0;i<nl_;i++){char c=name[i];if(!((c>='a'&&c<='z')||(c>='A'&&c<='Z')||(c>='0'&&c<='9')||c=='_'||c=='-'))return 3;}
   int i=5;while(i<nfonts&&!eq(name,nl_,fname[i]))i++;if(i>=MAXF)return 3;Font f;int r=font_open(&f,d,len);if(r)return r;fonts[i]=f;zero(fname[i],32);cpy(fname[i],name,nl_);if(i==nfonts)nfonts++;
+  #ifndef __wasm__
+  lastfont=i;
+  #endif
   zero(plans,sizeof plans);gclear();return 0;
 }
 // Adds (or replaces) a picture for @NAME. The bytes must stay in place. 0 ok, 1 damaged or unknown, 2 unsupported kind (WebP, HEIC, GIF), 3 bad name or no room
@@ -1073,13 +1282,14 @@ static int findimg(const char*p,int n){for(int t=0;t<2;t++){for(int i=0;i<nimg;i
     #endif
   }return -1;}
 static int prepare(const char*s,int n){
-  ap=0;msgn=0;failed=0;nop=0;curclip=0;CT=0;fine=1;xfn=0;builtin();if(resn>RESMAX/2||rescn>100)resn=rescn=0;int had=resn;
+  ap=0;msgn=0;failed=0;nerr=0;nop=0;curclip=0;CT=0;fine=1;xfn=0;builtin();if(resn>RESMAX/2||rescn>100)resn=rescn=0;int had=resn;
   if(!tabs_ok)tables();if(gcp>GFIRST/2||gtn>GT/2||gfull)gclear();int used=gtn;
   parse(s,n);if(failed)goto bad;W=(int)root->dw;H=(int)root->dh;
-  if(W<1||H<1||W>8192||H>8192||(u32)W*H>MAXPX){err(root->line,"canvas size out of range",0,0);goto bad;}S=((W+15)&~15)+32;
-  place(root,0,0,W,H);if(!failed){root->x=root->y=0;emit(root,1);}if(failed)goto bad;if(gfull&&used){gclear();return prepare(s,n);} // full because of earlier designs: again, with the room empty
+  if(W<1||H<1||W>8192||H>8192||(u32)W*H>MAXPX){err(root->line,"canvas size out of range",0,0);}
+  if(nerr){dry=1;for(int i=1;i<nn&&!failed;i++)if(nodes[i]->out&&nodes[i]->s&&!nodes[i]->sides)path_op(nodes[i],0);dry=0;goto bad;}S=((W+15)&~15)+32;
+  place(root,0,0,W,H);if(!failed){root->x=root->y=0;emit(root,1);}if(failed||nerr)goto bad;if(gfull&&used){gclear();return prepare(s,n);} // full because of earlier designs: again, with the room empty
   changes();for(int i=0;i<nop&&!failed;i++)if(ops[i].im)imgprep(ops[i].im->pre?ops[i].im->pre:ops+i);for(int i=0;i<nop&&!failed;i++)if(ops[i].t==O_BLUR)backdrop(ops+i);cm=0;if(failed)goto bad;return 0;
-bad:if(failed==3&&had){resn=rescn=0;return prepare(s,n);}if(failed>1){int f=failed;failed=0;err(0,f==2?"design too large":f==3?"pictures need too much memory":"a picture is damaged",0,0);}return 1;
+bad:if(failed==3&&had){resn=rescn=0;return prepare(s,n);}if(failed>1){int f=failed;failed=0;fatal(0,f==2?"design too large":f==3?"pictures need too much memory":"a picture is damaged");}failed=1;return 1;
 }
 static int first_op(int a,int b,int lim){for(int i=lim-1;i>=0;i--){Op*o=ops+i;if(o->t==O_RECT&&o->opaque&&!o->cl&&o->bx0==0&&o->bx1==W&&o->x0+(int)0<=0&&o->by0<=a&&o->by1>=b&&(o->r<=0||(a>=o->y0+o->r&&b<=o->y1-o->r)))return i;}return -1;}
 __attribute__((used)) EXPORT(render) u32*PUB(tz_render)(const char*s,int n,int check){
@@ -1092,7 +1302,7 @@ __attribute__((used)) EXPORT(render) u32*PUB(tz_render)(const char*s,int n,int c
 static u32 outn;
 __attribute__((used)) EXPORT(png) u8*PUB(tz_png)(const char*s,int n,int check){
   want_check=check;if(prepare(s,n))return 0;int rgba=1;for(int i=0;i<nop;i++)if(ops[i].t==O_RECT&&ops[i].opaque&&!ops[i].cl&&ops[i].r<=0&&!ops[i].by0&&!ops[i].bx0&&ops[i].bx1==W&&ops[i].by1==H)rgba=0;
-  int bpp=rgba?4:3;long rb=(long)W*bpp+1;if((u64)rb*H*9/8+65536>OUTMAX){err(1,"canvas too large for PNG",0,0);return 0;}
+  int bpp=rgba?4:3;long rb=(long)W*bpp+1;if((u64)rb*H*9/8+65536>OUTMAX){fatal(1,"canvas too large for PNG");return 0;}
   u8*o=outb;static const u8 sig[8]={137,80,78,71,13,10,26,10};cpy(o,sig,8);be(o+8,13);cpy(o+12,"IHDR",4);be(o+16,W);be(o+20,H);o[24]=8;o[25]=rgba?6:2;o[26]=o[27]=o[28]=0;be(o+29,KC(crc)(o+12,17,0));
   cpy(o+37,"IDAT",4);Z.op=o+41;*Z.op++=0x78;*Z.op++=1;Z.bb=0;Z.bn=0;Z.ntok=0;zero(Z.lf,sizeof Z.lf);zero(Z.df,sizeof Z.df);zero(Z.ht,sizeof Z.ht);Z.apos=0;Z.ad_a=1;Z.ad_b=0;zero(FIL,32768);FIL[-1]=1;
   find_hints(rb,bpp);int hinted=0;for(int y=0;y<H&&!hinted;y++)hinted=hints[y]!=0;
@@ -1109,29 +1319,32 @@ __attribute__((used)) EXPORT(png) u8*PUB(tz_png)(const char*s,int n,int check){
 }
 SMALL
 // ---------- report: what an agent needs to fix its own mistakes without looking at the picture ----------
-static void quote(Node*n){ms(" \"");int k=MIN(n->sl,28);while(k<n->sl&&k&&((u8)n->s[k]&0xc0)==0x80)k--;msn(n->s,k);if(k<n->sl)ms("..");mc('"');}
+static void quotes(const char*s,int n){ms(" \"");cut(s,n,28);mc('"');}
+static void quote(Node*n){quotes(n->s,n->sl);}
+static void quoted(Node*n,int st){if(st)quotes(n->sty[st].s,n->sty[st].sl);else quote(n);}
+static void mu(u32 c){if(c<0x80){mc(c);return;}int n=c<0x800?1:c<0x10000?2:3;mc((char)(0xff00>>(n+1)|c>>6*n));while(n--)mc(0x80|(c>>6*n&63));}
 static int nwarn;
 static void w_(Node*n,const char*s){nwarn++;ms("warn L");mi(n->line);mc(' ');ms(s);}
 __attribute__((used)) EXPORT(report) char*PUB(tz_report)(int boxes){
   if(failed){msg[msgn]=0;return msg;}nwarn=0;msgn=0;
   if(gfull){nwarn++;ms("warn L1 letters missing: too many or too large\n");}
   for(int i=1;i<nn;i++){Node*n=nodes[i];Node*p=n->par;
-    if(n->type==T_TEXT){float need=n->shx-n->w,th=n->nl*n->efs*n->lh;
+    if(n->type==T_TEXT){float need=n->shx-n->w,th=n->tk*n->efs*n->lh;
       if(need>1.5f){w_(n,"text-overflow-x +");mi(icl(need));ms("px");quote(n);mc('\n');}
       if(!n->abs&&p){float bot=n->y+th-(p->y+p->h-p->pad[2]);if(bot>1.5f){w_(n,"text-overflow-y +");mi(icl(bot));ms("px past L");mi(p->line);quote(n);mc('\n');}}
       if(n->efs<n->fs*.6f){w_(n,"fit shrank text ");mf1(n->fs);ms("->");mf1(n->efs);quote(n);mc('\n');}
-      if(n->efs<11){w_(n,"tiny-text ");mf1(n->efs);ms("px");quote(n);mc('\n');}
-      if(n->miss&1){w_(n,"missing-glyph");quote(n);mc('\n');}
+      for(int s=0;s<n->ns;s++){float z=n->efs*n->sty[s].k;if(z<11&&(!s||n->sty[s].k<1)){w_(n,"tiny-text ");mf1(z);ms("px");quoted(n,s);mc('\n');}}
+      if(n->miss&1){w_(n,"missing-glyph ");for(u32*q=n->lack;q&&*q;q++)if(*q>=32)mu(*q);quote(n);mc('\n');}
       if(n->miss&2){w_(n,"unsupported-script");quote(n);mc('\n');}
       if(n->tf?n->sb[0]<-1||n->sb[1]<-1||n->sb[2]>W+1||n->sb[3]>H+1:n->x<-1||n->y<-1||n->x+n->shx>W+1||n->y+th>H+1){w_(n,"off-canvas");quote(n);mc('\n');}
-      for(int j=i+1;j<nn;j++){Node*m=nodes[j];if(m->type!=T_TEXT||m->tf!=n->tf)continue;float a=MAX(n->x,m->x),b=MIN(n->x+MIN(n->shx,n->w),m->x+MIN(m->shx,m->w)),c=MAX(n->y,m->y),d=MIN(n->y+th,m->y+m->nl*m->efs*m->lh);
+      for(int j=i+1;j<nn;j++){Node*m=nodes[j];if(m->type!=T_TEXT||m->tf!=n->tf)continue;float a=MAX(n->x,m->x),b=MIN(n->x+MIN(n->shx,n->w),m->x+MIN(m->shx,m->w)),c=MAX(n->y,m->y),d=MIN(n->y+th,m->y+m->tk*m->efs*m->lh);
         if(n->ta||m->ta){a=MAX(n->x,m->x);b=MIN(n->x+n->w,m->x+m->w);}if(b-a>2&&d-c>4){w_(n,"text-overlap L");mi(m->line);mc(' ');mi((int)(b-a));mc('x');mi((int)(d-c));quote(n);mc('\n');}}}
     else if(!n->abs&&p&&p!=0&&(n->x+n->w>p->x+p->w-p->pad[1]+1.5f||n->y+n->h>p->y+p->h-p->pad[2]+1.5f)){w_(n,"overflows L");mi(p->line);ms(" by ");mi(MAX(0,icl(n->x+n->w-(p->x+p->w-p->pad[1])-.01f)));mc(',');mi(MAX(0,icl(n->y+n->h-(p->y+p->h-p->pad[2])-.01f)));mc('\n');}
   }
   for(int i=0;i<nop;i++){Op*o=ops+i;if(!o->im||o->im->up<1.6f||(i&&ops[i-1].im&&ops[i-1].n==o->n))continue;w_(o->n,"low-res @");ms(iname[o->im->idx]);mc(' ');mf1(o->im->up);ms("x\n");}
-  for(int i=0;i<nop;i++){Op*o=ops+i;if(!o->hist||!o->hist[64])continue;Node*n=o->n;u32*h=o->hist,tot=h[64];h[64]=0;u32 c=n->fill.c[0];
+  for(int i=0;i<nop;i++){Op*o=ops+i;if(!o->hist||!o->hist[64])continue;Node*n=o->n;const Sty*S=n->sty+o->st;u32*h=o->hist,tot=h[64];h[64]=0;u32 c=(S->own?&S->fill:&n->fill)->c[0];
     float a=(c>>24)/255.f*n->op;float worst=99;for(int k=0;k<64;k++)if(h[k]*33>tot){float bl=(k+.5f)/64;bl*=bl;float fl=.2126f*lum[c&255]+.7152f*lum[c>>8&255]+.0722f*lum[c>>16&255];fl=bl+(fl-bl)*a;float x=(MAX(fl,bl)+.05f)/(MIN(fl,bl)+.05f);worst=MIN(worst,x);}
-    int big=n->efs>=24||(n->efs>=18.6f&&n->font==2);float need=big?3:4.5f;if(worst<need-.1f){w_(n,"contrast ");mf1(worst);mc('<');mf1(need);quote(n);mc('\n');}}
+    float z=n->efs*S->k;int big=z>=24||(z>=18.6f&&S->font==2);float need=big?3:4.5f;if(worst<need-.1f){w_(n,"contrast ");mf1(worst);mc('<');mf1(need);quoted(n,o->st);mc('\n');}}
   ms("ok ");mi(W);mc('x');mi(H);mc(' ');mi(nn-1);ms(" nodes ");mi(nwarn);ms(" warnings\n");
   if(boxes)for(int i=1;i<nn;i++){Node*n=nodes[i];mc('L');mi(n->line);ms(n->type==T_TEXT?" text ":n->type==T_ROW?" row ":n->type==T_GRID?" grid ":n->type==T_PATH?" path ":n->type==T_IMG?" img ":" col ");mi(rnd(n->x));mc(',');mi(rnd(n->y));mc(' ');mi(rnd(n->w));mc('x');mi(rnd(n->h));if(n->type==T_TEXT&&n->nl>1){mc(' ');mi(n->nl);ms("ln");}if(n->tf){ms(" on ");mi(rnd(n->sb[0]));mc(',');mi(rnd(n->sb[1]));mc(' ');mi(rnd(n->sb[2]-n->sb[0]));mc('x');mi(rnd(n->sb[3]-n->sb[1]));}mc('\n');}
   msg[msgn]=0;return msg;

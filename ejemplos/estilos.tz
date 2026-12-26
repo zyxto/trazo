@@ -1,0 +1,11 @@
+// Los emoji necesitan una fuente: trazo -f emoji.ttf ejemplos/estilos.tz e.png
+canvas 1200x630 #fffaf3 pad=64 gap=26
+text "Un texto, {varios|serif #e4002b 92} {estilos|w=800 royalblue>rebeccapurple}" 76 w=600 #16130f ls=-2 lh=1.1
+text "Antes {$ 48.000|#8a8178} y ahora {$ 31.500|w=800 40 seagreen} con envío {gratis|w=800} a {todo el país|serif 34}. El código {TRAZO10|mono #b3261e} suma un {10 %|w=600} más." 28 #3d382f lh=1.4
+row gap=16
+  each "🚀|Rápido|{4 ms|w=800} por imagen" "🧉|Hecho en casa|Sin dependencias" "✅|Se corrige solo|Todos los errores {de una|w=800}"
+    col *x_ white r=18 pad=22 gap=8 shadow=4,18,#5a3d1022
+      text "$1" 40
+      text "$2" 24 w=600 #16130f
+      text "$3" 18 #6b6257
+text "Łódź · Čeština · İstanbul · Việt Nam   {←  ↑  →  ↓|#e4002b}   {✓|seagreen} ✗ ★ ● ▲ ≈ ≤ ∞ ₹ ₿" 24 #3d382f

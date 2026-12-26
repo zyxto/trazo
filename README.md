@@ -2,10 +2,10 @@
 
 Prototipo de motor de diseño 2D para agentes de IA. Un solo núcleo en C sin dependencias (`src/engine.c`, `src/kern.c`, `src/shape.c` y `src/img.c`) que compila a:
 
-- `out/trazo`: binario estático para Linux x86-64, 251 KB. Los bucles calientes (`kern.c`) van en dos versiones, SSE2 y AVX2, y se elige una al arrancar; todo lo demás va una sola vez. `build.sh` falla si pasa de 524.288 bytes.
-- `out/trazo.wasm`: el mismo motor para navegador o servidor, 237 KB, sin JavaScript de apoyo.
+- `out/trazo`: binario estático para Linux x86-64, 309 KB. Los bucles calientes (`kern.c`) van en dos versiones, SSE2 y AVX2, y se elige una al arrancar; todo lo demás va una sola vez. `build.sh` falla si pasa de 524.288 bytes.
+- `out/trazo.wasm`: el mismo motor para navegador o servidor, 287 KB, sin JavaScript de apoyo.
 
-Las tipografías van adentro, empaquetadas (Inter 400/600/800, JetBrains Mono e Instrument Serif, recortadas a Latin-1; licencia SIL OFL). En `fonts/extra` hay cuatro más para los ejemplos (Cairo, Noto Sans Hebrew, Noto Sans Thai y Noto Nastaliq Urdu, también SIL OFL), que no van dentro del binario.
+Las tipografías van adentro, empaquetadas (Inter 400/600/800, JetBrains Mono e Instrument Serif, licencia SIL OFL): letras latinas de toda Europa y del vietnamita, flechas, `✓ ✗ ★ ●`, signos matemáticos y monedas; la monoespaciada trae además líneas para tablas. Para lo demás, cada quien agrega las fuentes que necesite (ver «Fuentes propias»).
 
 ## Uso
 
@@ -14,7 +14,10 @@ Las tipografías van adentro, empaquetadas (Inter 400/600/800, JetBrains Mono e 
 out/trazo ejemplos/og.tz og.png              # dibuja e informa problemas
 out/trazo -b ejemplos/og.tz og.png           # además, la caja de cada elemento
 out/trazo -q -d salida -j 8 lote/*.tz        # muchos a la vez
-out/trazo -f cairo=fonts/extra/cairo.ttf ...  # suma una tipografía .ttf; se usa con font=cairo
+out/trazo -f Cairo.ttf ...                   # suma una fuente; se usa con font=Cairo
+out/trazo -f mis-fuentes/ ...                 # o una carpeta entera
+out/trazo -f system ...                       # o las instaladas en el equipo
+node web/build.mjs                            # out/demo.html: los ejemplos y un playground
 out/trazo -i fotos ejemplos/fotos.tz f.png    # carpeta de imágenes; se usan con @gata.jpg
 out/trazo -i fotos ejemplos/girar.tz g.png    # rotación, recortes y matrix
 out/trazo -i logo=marca.png ...              # o una por una, con el nombre que quieras: @logo
@@ -25,6 +28,45 @@ out/trazo --bench 400 ejemplos/og.tz         # tiempos
 `-` lee de la entrada estándar o escribe en la salida estándar.
 
 Desde JavaScript: `input()` da la dirección donde copiar el texto en UTF-8 (hasta 1 MB); `render(p, largo, revisar)` devuelve los píxeles RGBA (`w()`, `h()`, `stride()` en píxeles) y `png(p, largo, revisar)` el archivo (`outlen()`). Devuelven 0 si hay error. `report(cajas)` y `msglen()` dan el informe. `addfont(nombre, largo, datos, largo)` suma una tipografía; los datos tienen que quedar en memoria (0 = bien, 1 = no es una tipografía, 2 = no es TrueType, 3 = nombre inválido). `addimage(nombre, largo, datos, largo)` hace lo mismo con una imagen (0 = bien, 1 = dañada o desconocida, 2 = formato no soportado, 3 = nombre inválido o más de 64).
+
+## Fuentes propias
+
+El repositorio no trae fuentes, aparte de las que van dentro del binario. `-f` se puede repetir y acepta:
+
+- **Un archivo:** `-f Cairo.ttf` (se usa con `font=Cairo`) o, con el nombre que quieras, `-f titulo=Cairo.ttf` (`font=titulo`).
+- **Una carpeta:** `-f mis-fuentes/`, con sus subcarpetas.
+- **Las del sistema:** `-f system`. Busca en las carpetas de fuentes de Linux, las tuyas y las de todo el equipo.
+
+En una carpeta o en el sistema, `font=noto-sans-hebrew` encuentra `NotoSansHebrew-Regular.ttf`: no importan mayúsculas ni guiones, y para otro estilo se escribe completo, `font=noto-sans-hebrew-bold`. Si no hay un archivo con ese nombre, mira el que la fuente lleva escrito adentro. Los archivos solo se leen cuando un diseño los nombra o cuando usa una letra que ninguna otra fuente tiene; en ese caso elige primero las de estilo normal y ancho variable. Con `-f system`, el mismo diseño puede salir distinto en otro equipo: para un resultado fijo conviene pasar el archivo.
+
+Sirven las fuentes con contornos TrueType (`.ttf`, `.ttc`). Para emoji en color hace falta una COLR versión 0, como [Twemoji Mozilla](https://github.com/mozilla/twemoji-colr/releases). `NotoColorEmoji.ttf`, la que traen muchas distribuciones, es de mapas de bits y no sirve. Las de `ejemplos/mundo.tz` están en Google Fonts: Cairo, Noto Nastaliq Urdu, Noto Sans Hebrew y Noto Sans Thai.
+
+## Página de ejemplos y playground
+
+`node web/build.mjs [carpeta de fuentes]` arma `out/demo.html`, un solo archivo que se abre con doble clic y dibuja todo con `trazo.wasm`. Muestra los ejemplos, el lenguaje explicado en dos versiones (para personas, en `web/guia.js`, y para agentes, que es `src/spec.txt`) y un editor en vivo, donde se pueden sumar fuentes y fotos, incluidas las fuentes instaladas en Chrome y Edge. Las fuentes de la carpeta (`fonts/extra` si no se indica otra) quedan dentro de la página; sin ellas, los ejemplos que las usan dicen cuáles faltan.
+
+## Errores y avisos
+
+Si un diseño tiene errores, el informe los trae todos juntos (hasta 20), cada uno con su línea y una sugerencia:
+
+```
+error L2 unknown key "gpa", did you mean gap?
+error L2 unknown key "padding", did you mean pad=8?
+error L5 unknown word "crimsn", did you mean crimson?
+error L9 bad value "align=middle" (align=start, center, end or stretch)
+```
+
+Entiende también los nombres de CSS y de otros lenguajes (`border-radius`, `fontSize`, `div`). Cuando el nombre de un elemento está mal, sigue como si fuera el más parecido, para revisar el resto. Un error que `each` repite sale una sola vez. `missing-glyph` dice qué caracteres faltan.
+
+## Texto con estilos
+
+`text "Precio {gratis|w=800 #e4002b} para siempre" 32`: lo que va entre llaves, después de la barra, cambia solo esa parte. Acepta tamaño, color, degradado o foto, `w=`, `ls=`, `font=`, `mono` y `serif`, y se pueden anidar.
+
+- **Líneas:** el texto se parte como uno solo, y cada línea crece según su letra más grande. `fit=` achica todo en proporción.
+- **Llaves comunes:** `{"a": 1}` se dibuja tal cual, porque no tiene barra. Para escribir `{a|b}` va `\{a|b}`.
+- **En `each`:** las barras dentro de las llaves no separan campos.
+- **Un degradado** se extiende por toda la caja del texto, no solo por la parte pintada.
+- **Emoji:** tipografías COLR versión 0, dibujadas como contornos, así que salen nítidas a cualquier tamaño o giro. No sirven las de mapas de bits (CBDT, sbix) ni COLR versión 1. Con opacidad, cada capa del emoji se vuelve transparente por separado.
 
 ## Por qué es rápido
 
@@ -39,7 +81,7 @@ Desde JavaScript: `input()` da la dirección donde copiar el texto en UTF-8 (has
 ## Por qué pesa poco
 
 - El motor existe una sola vez. Las dos versiones de los núcleos suman unos 34 KB.
-- Las cinco tipografías ocupan 52 KB en lugar de 143. Inter 800 se guarda como diferencia con Inter 400, e Inter 600 como diferencia con el punto intermedio entre las dos. Se desempaquetan la primera vez que un texto las usa, con el mismo `inflate` del lector PNG (entre 0,1 y 0,4 ms cada una). Las genera `fonts/pack.py`.
+- Las cinco tipografías ocupan 88 KB en lugar de 265. Inter 800 se guarda como diferencia con Inter 400, e Inter 600 como diferencia con el punto intermedio entre las dos. Se desempaquetan la primera vez que un texto las usa, con el mismo `inflate` del lector PNG (entre 0,1 y 0,4 ms cada una). `fonts/build.py` las arma desde las originales y `fonts/pack.py` las empaqueta.
 
 ## Composición, esquinas y vidrio
 
@@ -96,8 +138,10 @@ Las reglas salen de la especificación OpenType y, donde esta no define, del com
 - La versión compacta contra la anterior (488 KB): 4.900 diseños dibujados y más de 2.900 con errores, en SSE2, AVX2 y WASM, con el mismo PNG y el mismo informe byte por byte. Después se corrigieron en SSE2 y WASM los degradados radiales (algún píxel difería en 1 nivel) y las letras gigantes que WASM salteaba. Los lectores de imagen, 65.000 lecturas de archivos sanos y dañados sin diferencias.
 - `bench/fuzz.c` y `bench/img_fuzz.c` con AddressSanitizer y UBSan, sobre esta versión y en las dos variantes de núcleos: 10.000 diseños alterados (4.839 llegaron a dibujarse), 6.000 cargas de tipografías y 20.000 imágenes, casi todas dañadas a propósito, sin fallos. No es una auditoría de seguridad.
 
+- Texto con estilos, colores por nombre, emoji y errores: `bench/lang_test.sh` revisa los informes y que los diseños equivalentes den el mismo PNG. Contra la versión anterior, 2.400 diseños al azar sin nada de lo nuevo: los mismos 1.365 dibujados, con el mismo PNG. `fuzz.c`, con sanitizers, 13.200 diseños alterados, sin fallos. También 250 carpetas de fuentes dañadas a propósito.
+
 `bench/check.sh` compila las pruebas (`fuzz`, `img_fuzz` y la biblioteca que usa `img_test.py`). Los scripts `bench/*.mjs` usan las rutas de la máquina donde se midió. `bench/kernel.c` es de la versión anterior, con AVX-512.
 
 ## Qué falta
 
-WebP y perfiles de color, tipografías .otf y WOFF, emoji, idiomas de la India y del sudeste asiático, exportar a SVG o PDF, binarios para ARM, macOS y Windows, servidor MCP.
+WebP y perfiles de color, tipografías .otf y WOFF, idiomas de la India y del sudeste asiático, exportar a SVG o PDF, binarios para ARM, macOS y Windows, servidor MCP.

@@ -1,4 +1,4 @@
-// Compilar con: trazo -f cairo=fonts/extra/cairo.ttf -f nastaliq=fonts/extra/nastaliq.ttf -f hebreo=fonts/extra/hebreo.ttf -f tailandes=fonts/extra/tailandes.ttf ejemplos/mundo.tz
+// Usa cairo.ttf, nastaliq.ttf, hebreo.ttf y tailandes.ttf. Con las cuatro en una carpeta: trazo -f carpeta/ ejemplos/mundo.tz m.png
 canvas 1200x900 #f3efe6 pad=48 gap=20
 row *x* gap=20
   col *x* #0f5c4c r=20 pad=32 justify=between

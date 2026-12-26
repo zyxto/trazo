@@ -258,7 +258,7 @@ static int bidi(const u32*cp,int n,u8*lv,u8*t){ // t: scratch, n bytes; returns 
   for(int i=0;i<n;i++)lv[i]=base?(t[i]==1?1:2):(t[i]==0?0:t[i]==1?1:2);(void)p;return base;                     // I1 I2
 }
 // ---------- itemising a text node ----------
-typedef struct{u16 g;u8 f,lv,fl;float adv,dx,dy;}GL; // logical order; fl: 1 space 2 newline 4 no letter spacing 8 may break before 32 right-to-left paragraph
+typedef struct{u16 g;u8 f,lv,fl,st;float adv,dx,dy;}GL; // logical order; st: which style of the text; fl: 1 space 2 newline 4 no letter spacing 8 may break before 32 right-to-left paragraph
 static int script(u32 c){
   if(c<0x41||(c>0x5a&&c<0x61)||(c>0x7a&&c<0xc0)||c==0xd7||c==0xf7)return SC_DFLT;if(c<0x250||(c>=0x1e00&&c<0x1f00)||(c>=0xfb00&&c<0xfb07))return SC_LATN;if(umark(c)&&(c<0x370||(c>=0x1ab0&&c<0x2100)||c>=0xfe00))return SC_DFLT;
   if((c>=0x370&&c<0x400)||(c>=0x1f00&&c<0x2000))return SC_GREK;if((c>=0x400&&c<0x530)||(c>=0x1c80&&c<0x1c90)||(c>=0x2de0&&c<0x2e00)||(c>=0xa640&&c<0xa6a0))return SC_CYRL;
@@ -267,15 +267,22 @@ static int script(u32 c){
   if((c>=0x700&&c<0x870)||(c>=0x900&&c<0xe00)||(c>=0xf00&&c<0x10a0)||(c>=0x1700&&c<0x1c80)||(c>=0xa800&&c<0xab30)||(c>=0xaa00&&c<0xac00))return SC_NONE;return SC_DFLT;
 }
 static int has(int fi,u32 c){use(font(fi));return gidx(c);}
-static int pick(int want,int wf,int prev,u32 c){ // the node's font, else the previous glyph's, else any that has it
-  if(uign(c)||(umark(c)&&has(prev,c)))return prev;if(has(want,c)){return prev!=want&&script(c)==SC_DFLT&&has(prev,c)?prev:want;}if(has(prev,c))return prev;for(int i=5;i<nfonts;i++)if(has(i,c))return i;if(has(wf,c))return wf;for(int i=0;i<5;i++)if(has(i,c))return i;return want;}
+static int incolour(u32 c){for(int i=5;i<nfonts;i++)if(fonts[i].colr&&!fonts[i].late&&has(i,c))return i;return offer(0,0,c,1);}
+static u32 lack[8];static int nlack; // letters no font has, for the report
+static int pick(int want,int wf,int last,int prev,u32 c){ // the node's font, else the previous letter's, else any that has it; last: the previous glyph's
+  if(uign(c)||(umark(c)&&has(last,c)))return last;if(has(want,c)){return prev!=want&&script(c)==SC_DFLT&&has(prev,c)?prev:want;}if(has(prev,c))return prev;for(int i=5;i<nfonts;i++)if(!fonts[i].late&&!fonts[i].colr&&has(i,c))return i;if(has(wf,c))return wf;for(int i=0;i<5;i++)if(has(i,c))return i;
+  for(int i=5;i<nfonts;i++)if(!fonts[i].late&&fonts[i].colr&&has(i,c))return i; // emoji fonts have empty digits: they come last
+  int f=0;if(c>0x20){if(c>=0x1f000)f=offer(0,0,c,1);if(!f)f=offer(0,0,c,0);}return f?f:want;}
 // Shapes one paragraph into o[] (room for 3n+8). Returns the glyph count; *flags: 1 missing glyph, 2 unsupported script.
-static int para(int fi,int wf,const u32*cp,int n,GL*o,int cap,int*flags,u8*lv,u8*fo,u8*sc){
-  int base=bidi(cp,n,lv,fo),k=0,pf=fi,ps=SC_DFLT;
-  for(int i=0;i<n;i++){int s=script(cp[i]);if(s==SC_NONE)*flags|=2;if(s==SC_DFLT)s=ps;else if(ps==SC_DFLT)for(int j=i-1;j>=0&&sc[j]==SC_DFLT;j--)sc[j]=s;sc[i]=ps=s;pf=fo[i]=pick(fi,wf,pf,cp[i]);}
-  for(int i=0;i<n;){int e=i+1;while(e<n&&lv[e]==lv[i]&&fo[e]==fo[i]&&sc[e]==sc[i]&&e-i<1800)e++;if(e-i==1800){int b=e;while(b>i+900&&cp[b-1]!=' ')b--;if(b>i+900)e=b;}
+// st says the style of each letter: its font and size start a new run, its colour does not.
+static int para(const Sty*S,const u8*st,const u32*cp,int n,GL*o,int cap,int*flags,u8*lv,u8*fo,u8*sc){
+  int base=bidi(cp,n,lv,fo),k=0,pf=S[*st].font,ps=SC_DFLT;
+  for(int i=0;i<n;i++){int s=script(cp[i]);if(s==SC_NONE)*flags|=2;if(s==SC_DFLT)s=ps;else if(ps==SC_DFLT)for(int j=i-1;j>=0&&sc[j]==SC_DFLT;j--)sc[j]=s;sc[i]=ps=s;const Sty*w=S+st[i];if(i&&w->font!=S[st[i-1]].font)pf=w->font;
+    int em=i+1<n&&cp[i+1]==0xfe0f?incolour(cp[i]):0;int f=fo[i]=em?em:pick(w->font,w->wf,i?fo[i-1]:pf,pf,cp[i]);
+    if(!em&&(cp[i]<0x2000||script(cp[i])!=SC_DFLT||f==w->font))pf=f;} // U+FE0F asks for the colour version; a sign borrowed from another font does not drag along what follows
+  for(int i=0;i<n;){int e=i+1;while(e<n&&lv[e]==lv[i]&&fo[e]==fo[i]&&sc[e]==sc[i]&&S[st[e]].k==S[st[i]].k&&e-i<1800)e++;if(e-i==1800){int b=e;while(b>i+900&&cp[b-1]!=' ')b--;if(b>i+900)e=b;}
     sn=e-i;for(int j=0;j<sn;j++){sb[j].cp=cp[i+j];sb[j].cl=i+j;}shape_run(fo[i],sc[i],lv[i]&1);
-    for(int j=0;j<sn&&k<cap;j++){SG*s=sb+j;u32 c=cp[s->cl];if((s->fl&F_IGN)&&c!=0x200b)continue;if(!s->g&&c!=0x200b)*flags|=1;GL*q=o+k++;q->g=c==0x200b?0:s->g;q->f=fo[i];q->lv=lv[i];q->adv=s->adv;q->dx=s->dx;q->dy=s->dy;
+    for(int j=0;j<sn&&k<cap;j++){SG*s=sb+j;u32 c=cp[s->cl];if((s->fl&F_IGN)&&c!=0x200b)continue;if(!s->g&&c!=0x200b){*flags|=1;int z=0;while(z<nlack&&lack[z]!=c)z++;if(z==nlack&&z<8)lack[nlack++]=c;}GL*q=o+k++;q->g=c==0x200b?0:s->g;q->f=fo[i];q->st=st[s->cl];q->lv=lv[i];q->adv=s->adv;q->dx=s->dx;q->dy=s->dy;
       int first=!j||sb[j-1].cl!=s->cl;u32 pc=s->cl?cp[s->cl-1]:0;
       q->fl=(c==' '||c==0x200b?1:0)|(s->k==K_MARK||sc[i]==SC_ARAB?4:0)|(base?32:0);
       if(first&&pc&&pc!=' '&&(script(c)==SC_HAN||script(pc)==SC_HAN||(pc>=0x3001&&pc<=0x3002))&&!(s->fl&F_UMARK)){static const u16 no[]={0x3001,0x3002,0x300d,0x300f,0x3011,0x3009,0x300b,0xff01,0xff09,0xff0c,0xff0e,0xff1a,0xff1b,0xff1f,0x30fc,0x3041,0x3043,0x3045,0x3047,0x3049,0x3063,0x3083,0x3085,0x3087,0x30a1,0x30a3,0x30a5,0x30a7,0x30a9,0x30c3,0x30e3,0x30e5,0x30e7,'.',',','!','?',')',0},op[]={0x300c,0x300e,0x3010,0x3008,0x300a,0xff08,'(',0};int bad=0;for(int z=0;no[z];z++)bad|=no[z]==c;for(int z=0;op[z];z++)bad|=op[z]==pc;if(!bad)q->fl|=8;}}
