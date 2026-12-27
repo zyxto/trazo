@@ -39,6 +39,7 @@ nav a:not([aria-current]):hover{background:var(--bench);color:var(--ink)}
 .piece h2{margin:12px 0 1px;font-size:18px;line-height:1.3;color:#fff}
 .piece button:hover h2{text-decoration:underline;text-underline-offset:4px}
 .piece p{margin:0;max-width:60ch}
+.piece .btn{display:inline-block;width:auto;margin-top:10px;padding:7px 13px;border:1px solid var(--mark);background:var(--mark);color:var(--ink)}
 .piece .need{padding:26px;border:1px dashed #ffffff66;color:#fff}
 
 /* playground */
@@ -106,8 +107,38 @@ dialog::backdrop{background:#10201d88}
 .dbody p{margin:0 0 12px;max-width:62ch;color:var(--soft)}
 .dbody pre{margin:0;font:13px/1.55 var(--code);white-space:pre-wrap}
 .chips{display:flex;flex-wrap:wrap;gap:6px}
-.chips button{padding:4px 9px;border:1px solid var(--line);border-radius:4px;background:var(--bench);font:13px/1.4 var(--code)}
-.chips button:hover{border-color:var(--ink)}
+.chips button{padding:4px 10px;border:1px solid var(--line);border-radius:4px;background:var(--bench);font-size:14px}
+.chips button:hover,.tile:hover{border-color:var(--ink)}
+.chips [aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:#fff}
+#files .tabs{position:sticky;top:63px;z-index:2;background:var(--panel)}
+.set{display:flex;flex-wrap:wrap;gap:10px 16px;margin:0 0 14px}
+.set label{display:flex;align-items:center;gap:8px;color:var(--soft);min-width:0}
+.set select,#fq{min-width:0;padding:7px 10px;border:1px solid var(--line);border-radius:6px;background:var(--panel);color:var(--ink)}
+.set .wide{flex:1 1 240px}.set .wide select{flex:1;width:100%}
+#fq{width:100%;margin:18px 0 10px}#files{overflow-anchor:none}
+#flist{margin-top:12px;border-top:1px solid var(--line)}
+.frow{display:flex;align-items:center;border-bottom:1px solid var(--line)}.frow .btn{flex:none;margin-left:8px;padding:4px 10px}
+.face{display:flex;align-items:baseline;gap:14px;width:100%;min-width:0;padding:11px 10px;border:0;background:none;text-align:left}
+.face:hover{background:var(--bench)}.face[aria-pressed=true]{background:#fff3c4}
+.face span{flex:1;min-width:0;overflow:hidden;font-size:24px;line-height:1.35;white-space:nowrap;text-overflow:ellipsis;opacity:.35}.seen .face span{opacity:1}
+.face small{flex:none;color:var(--soft);font-size:13px}.face.busy small,.tile.busy b{color:transparent}.face.busy small::after{content:"Descargando…";margin-left:-5.5em;color:var(--soft)}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px}
+.tile{position:relative;aspect-ratio:4/3;padding:0;overflow:hidden;border:1px solid var(--line);border-radius:4px;background:var(--bench)}
+.tile img{display:block;width:100%;height:100%;object-fit:cover}
+.tile b{position:absolute;inset:auto 0 0;padding:14px 8px 4px;overflow:hidden;background:linear-gradient(transparent,#000a);color:#fff;font:12px/1.4 var(--ui);text-align:left;white-space:nowrap;text-overflow:ellipsis}
+.tile[aria-pressed=true]{outline:3px solid var(--mark);outline-offset:1px}.tile.busy img{opacity:.4}.tile.busy::after{content:"Descargando…";position:absolute;inset:0;display:grid;place-items:center;font-size:13px}
+.pic{position:relative}.pic .tile{width:100%}.pic .plus{position:absolute;top:6px;right:6px;padding:3px 9px;border:0;border-radius:4px;background:#fffe;font-size:13px;font-weight:600}.pic .plus:hover{background:var(--mark)}.pic .plus:disabled{background:var(--ink);color:#fff;cursor:default}
+.mine{border-top:1px solid var(--line)}
+.head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:18px 0 8px}.head small{flex:1;color:var(--soft);font-size:13px}.head h3{margin:0}.head .btn{padding:4px 11px}
+.asset{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:6px 0;border-bottom:1px solid var(--line)}
+.asset .use{flex:1 1 180px;min-width:0;display:flex;align-items:center;gap:12px;padding:5px 8px;border:0;border-radius:4px;background:none;text-align:left}
+.asset .use:hover{background:var(--bench)}.asset .use[aria-pressed=true]{background:#fff3c4}
+.asset img{flex:none;width:60px;height:45px;border-radius:3px;object-fit:cover}.asset i{flex:none;width:60px;font-size:28px;font-style:normal;line-height:45px;text-align:center;overflow:hidden}
+.asset span{min-width:0}.asset b,.asset small{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}.asset small{color:var(--soft);font-size:13px}
+.asset .btn{padding:4px 10px}.asset input{flex:1 1 160px;min-width:0;padding:7px 10px;border:1px solid var(--ink);border-radius:6px}.asset .hint{flex:1 0 100%;margin:0;font-size:13px}.asset .hint.no{color:var(--bad)}
+#said button{margin-left:14px;padding:2px 10px;border:1px solid #fff8;border-radius:4px;background:none;font-weight:600}
+.note{margin:12px 0 0!important;font-size:13px}
+dialog.side{width:max(360px,41.67vw);margin:0 auto 0 0;border-right:1px solid var(--line)}dialog.side::backdrop{background:none}
 .drop{padding:20px;border:2px dashed #9db3ad;border-radius:6px;background:var(--bench)}
 .drop .btn{margin:0 8px 8px 0}.drop p{margin:4px 0 0}
 #sysbox{margin-top:14px}#sysbox input{width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:6px}
@@ -118,8 +149,12 @@ dialog #said{position:sticky;left:auto;translate:none;margin:0 22px}
 body.over::after{content:"Suelta aquí fuentes .ttf, fotos o un diseño .tz";position:fixed;inset:0;z-index:10;display:grid;place-items:center;background:#1d4b44e6;color:#fff;font-size:24px;font-weight:600}
 
 @media(max-width:860px){
+#files .dhead{height:0;padding:0;border:0;z-index:3;align-items:flex-start}#files .dhead h2{display:none}#files .dhead .btn{margin:10px 14px 0 auto;padding:6px 11px}
+.asset .use{flex-basis:110px;gap:8px;padding:5px 4px}.asset img,.asset i{width:44px}.asset img{height:33px}.asset .btn{padding:4px 8px;font-size:14px}
+#files .tabs{top:0;padding:10px 12px}#files .tabs button{padding:7px 10px}#files .dbody{padding:14px 14px 30px}
   header{gap:10px;padding:10px 14px}.tools{margin-left:0}
   #wall{padding:18px 16px}
+  dialog.side{width:100vw;max-width:none;height:52dvh;margin:auto 0 0;border:0;border-top:1px solid var(--line)}
   #play{display:flex;flex-direction:column;overflow:auto}
   .left{border-right:0;flex:none;min-height:70vh}.right{order:-1;flex:none;height:46vh}.stage{padding:10px}.report{max-height:none}
 }
@@ -152,12 +187,23 @@ body.over::after{content:"Suelta aquí fuentes .ttf, fotos o un diseño .tz";pos
   </section>
 </main>
 
-<dialog id="files" aria-labelledby="ft"><div class="dhead"><h2 id="ft">Fuentes y fotos</h2><button class="btn" data-close>Cerrar</button></div><div class="dbody">
-  <div class="drop"><button class="btn main" id="pickFiles">Elegir archivos</button><button class="btn" id="sys">Usar fuentes instaladas</button><p id="sysno">También puedes arrastrarlos a cualquier parte de la página. Las fuentes tienen que ser .ttf. No salen de tu equipo.</p>
-    <div id="sysbox" hidden><input id="sysq" type="search" placeholder="Buscar por nombre" aria-label="Buscar una fuente instalada"><div id="syslist"></div></div></div>
-  <h3>Fuentes</h3><p>Tócalas para escribirlas donde está el cursor.</p><div class="chips" id="fonts"></div>
-  <h3>Fotos</h3><p>Una foto sirve de relleno en cualquier elemento.</p><div class="chips" id="images"></div>
-  <input type="file" id="file" multiple accept=".ttf,.ttc,.tz,image/*" hidden></div></dialog>
+<dialog id="files" aria-labelledby="ft"><div class="dhead"><h2 id="ft">Fuentes y fotos</h2><button class="btn" data-close>Cerrar</button></div>
+  <div class="tabs" role="tablist" aria-label="Qué agregar"><button role="tab" id="t0" aria-controls="p0">Fuentes</button><button role="tab" id="t1" aria-controls="p1">Fotos</button><button role="tab" id="t2" aria-controls="p2">Subir</button></div>
+  <div class="dbody" id="p0" role="tabpanel" aria-labelledby="t0">
+    <div class="set"><label class="wide">Probar en <select id="fwhere"></select></label><label>Grosor <select id="fweight"><option value="">El del texto</option><option>100</option><option>200</option><option>300</option><option>400</option><option>500</option><option>600</option><option>700</option><option>800</option><option>900</option></select></label><label><input type="checkbox" id="fitalic"> Cursiva</label></div>
+    <div class="chips" id="fonts"></div>
+    <div class="head"><h3>Tus fuentes</h3><small id="nofonts">Ninguna todavía</small><button class="btn" data-up>Subir archivo</button></div><div class="mine" id="myfonts"></div>
+    <input id="fq" type="search" placeholder="Buscar en Fontsource" aria-label="Buscar una fuente en Fontsource"><div class="chips" id="fkind"></div>
+    <div id="flist"></div><p class="note" id="fnote" role="status"></p></div>
+  <div class="dbody" id="p1" role="tabpanel" aria-labelledby="t1" hidden>
+    <div class="set"><label class="wide">Poner en <select id="pwhere"></select></label></div>
+    <div class="head"><h3>Tus fotos</h3><small id="noimages">Ninguna todavía</small><button class="btn" data-up>Subir archivo</button></div><div class="mine" id="myimages"></div>
+    <h3>Incluidas</h3><div class="tiles" id="images"></div>
+    <h3>De Picsum</h3><p>Fotos libres de Unsplash, con el nombre de su autor. Toca una para ponerla en el diseño, o + para guardarla en tus fotos.</p><div class="tiles" id="picsum"></div><p class="note" id="pnote" role="status"></p><p class="note"><button class="btn" id="more">Ver otras</button></p></div>
+  <div class="dbody" id="p2" role="tabpanel" aria-labelledby="t2" hidden>
+    <div class="drop"><button class="btn main" id="pickFiles">Elegir archivos</button><button class="btn" id="sys">Usar fuentes instaladas</button><p id="sysno">También puedes arrastrarlos a cualquier parte de la página. Las fuentes tienen que ser .ttf. No salen de tu equipo.</p>
+      <div id="sysbox" hidden><input id="sysq" type="search" placeholder="Buscar por nombre" aria-label="Buscar una fuente instalada"><div id="syslist"></div></div></div>
+    <input type="file" id="file" multiple accept=".ttf,.ttc,.tz,image/*" hidden></div></dialog>
 <dialog id="spec" aria-labelledby="st"><div class="dhead"><h2 id="st">El lenguaje</h2><button class="btn" data-close>Cerrar</button></div><div class="tabs" role="tablist" aria-label="Versión de la guía"><button role="tab" id="tp" aria-controls="people">Para personas</button><button role="tab" id="ta" aria-controls="agents">Para agentes</button></div>
   <div class="dbody" id="people" role="tabpanel" aria-labelledby="tp"></div>
   <div class="dbody" id="agents" role="tabpanel" aria-labelledby="ta" hidden><p>El lenguaje completo, en inglés y con pocas palabras para que ocupe poco. Pégalo en las instrucciones de tu agente, o haz que ejecute <code>trazo spec</code>, que escribe lo mismo.</p><p><button class="btn main" id="copySpec">Copiar para el agente</button></p><pre id="spectext"></pre></div></dialog>
@@ -176,10 +222,10 @@ const names=[...Object.keys(ABOUT).filter(k=>k in DATA.examples),...Object.keys(
 const title=k=>ABOUT[k]?.[0]??k;
 
 // ---------- engine ----------
-let X;const have={fonts:[],images:[]};
+let X,mod;const have={fonts:[],images:[]}; // have: what comes with the page
 const mem=()=>new Uint8Array(X.memory.buffer);
 function keep(b){const p=X.memory.grow(Math.ceil(b.length/65536)+1)*65536;mem().set(b,p);return p} // the engine reads these bytes where they are
-function add(kind,name,b){const k=enc.encode(name),r=X[kind==='fonts'?'addfont':'addimage'](keep(k),k.length,keep(b),b.length);if(!r&&!have[kind].includes(name))have[kind].push(name);return r}
+function add(kind,name,b){const k=enc.encode(name);return X[kind==='fonts'?'addfont':'addimage'](keep(k),k.length,keep(b),b.length)} // 0: done
 const fontName=f=>f.replace(/\.[^.]*$/,'').split('[')[0].replace(/[^\w-]/g,'').slice(0,30)||'fuente';
 const imageName=f=>f.replace(/[^\w.-]/g,'').replace(/^\.+/,'').slice(-31)||'foto';
 function draw(text){ // -> picture, report and the box of every element
@@ -197,10 +243,10 @@ const show=(cv,r)=>{cv.width=r.w;cv.height=r.h;cv.getContext('2d').putImageData(
 const num=n=>n.toLocaleString('es',{maximumFractionDigits:n<10?1:0});
 
 // ---------- wall ----------
-function piece(k){const f=document.createElement('article');f.className='piece';const b=document.createElement('button');b.onclick=()=>{load(k);location.hash='playground'};
+function piece(k){const f=document.createElement('article');f.className='piece';const b=document.createElement('button');b.onclick=()=>{load(k);location.hash='playground'};let get;
   const r=draw(DATA.examples[k]);if(r.ok){const c=document.createElement('canvas');show(c,r);c.setAttribute('role','img');c.setAttribute('aria-label',title(k));b.append(c)}
-  else{const d=document.createElement('div');d.className='need';const miss=[...new Set([...r.msg.matchAll(/font not loaded "([^"]*)"/g)].map(m=>m[1]))];d.textContent=miss.length?'Faltan fuentes: '+miss.join(', ')+'. Agrega archivos .ttf con esos nombres desde «Fuentes y fotos».':r.msg;b.append(d)}
-  const h=document.createElement('h2');h.textContent=title(k);const p=document.createElement('p');p.textContent=(ABOUT[k]?.[1]??'')+(r.ok?` ${r.w} × ${r.h} px, ${num(r.ms)} ms.`:'');b.append(h,p);f.append(b);return f}
+  else{const d=document.createElement('div');d.className='need';const miss=[...new Set([...r.msg.matchAll(/font not loaded "([^"]*)"/g)].map(m=>m[1]))];d.textContent=miss.length?'Usa fuentes que no vienen incluidas: '+miss.join(', ')+'.':r.msg;b.append(d);if(miss.length){get=document.createElement('button');get.className='btn';get.textContent='Descargarlas de Fontsource';get.onclick=async()=>{get.disabled=true;get.textContent='Descargando…';await bringAll(miss.map(n=>[n]),DATA.examples[k],true);added()}}}
+  const h=document.createElement('h2');h.textContent=title(k);const p=document.createElement('p');p.textContent=(ABOUT[k]?.[1]??'')+(r.ok?` ${r.w} × ${r.h} px, ${num(r.ms)} ms.`:'');b.append(h,p);f.append(b);if(get)f.append(get);return f}
 let wallOld=true;function wall(){if(!wallOld)return;wallOld=false;$('pieces').replaceChildren(...names.map(piece))}
 
 // ---------- editor ----------
@@ -209,7 +255,7 @@ const store={get(k){try{return localStorage.getItem('trazo:'+k)}catch{return nul
 let tried=store.get('guide')??BLANK;const TRY='de-la-guia'; // the part of the guide that was opened last
 const original=k=>k===TRY?tried:k?DATA.examples[k]:BLANK,known=k=>k===''||k===TRY||k in DATA.examples;
 function offerTry(){if(![...$('which').options].some(o=>o.value===TRY))$('which').add(new Option('De la guía',TRY),1)}
-function load(k){cur=k;$('which').value=k;code.value=store.get('code:'+k)??original(k);code.scrollTop=code.scrollLeft=0;code.setSelectionRange(0,0);store.set('last',k);last='';refresh()}
+function load(k){begun=true;cur=k;$('which').value=k;code.value=store.get('code:'+k)??original(k);code.scrollTop=code.scrollLeft=0;code.setSelectionRange(0,0);store.set('last',k);last='';refresh()}
 const esc=s=>s.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c])),tag=(c,s)=>`<span class="k-${c}">${esc(s)}</span>`;
 function colour(l){if(/^\s*\/\//.test(l))return tag('com',l);
   return l.replace(/("[^"]*"?)|(#[0-9a-fA-F]{3,8}\b)|([$@][\w.-]+)|(\b[a-z]+=)|([\w-]+|[^])/g,(m,s,c,r,k)=>tag2(m,s,c,r,k)).replace(/^(\s*)([a-z]+)/,(m,a,b)=>a+tag('el',b))}
@@ -222,12 +268,15 @@ const lineAt=()=>code.value.slice(0,code.selectionStart).split('\n').length;
 function goto(n,focus=true){const ls=code.value.split('\n');let a=0;for(let i=0;i<n-1&&i<ls.length;i++)a+=ls[i].length+1;const l=ls[n-1]??'';if(focus)code.focus({preventScroll:true});code.setSelectionRange(a+l.length,a+l.length);
   const y=(n-1)*22;if(y<code.scrollTop+22||y>code.scrollTop+code.clientHeight-66)code.scrollTop=Math.max(0,y-code.clientHeight/2);code.scrollLeft=0;paintCode();outline()}
 function refresh(){if(code.value!==last||!now){last=code.value;now=draw(last);const changed=last!==original(cur);store.set('code:'+cur,changed?last:null);$('reset').hidden=!changed;
-    if(now.ok){show($('view'),now);size()}$('sheet').classList.toggle('stale',!now.ok);$('save').disabled=!now.ok;$('info').textContent=now.ok?`${now.w} × ${now.h} px, dibujado en ${num(now.ms)} ms`:'Se ve la última versión sin errores';report()}
+    if(now.ok){show($('view'),now);size()}$('sheet').classList.toggle('stale',!now.ok);$('save').disabled=!now.ok;$('info').textContent=now.ok?`${now.w} × ${now.h} px, dibujado en ${num(now.ms)} ms`:'Se ve la última versión sin errores';report();online()}
   paintCode();outline()}
 function report(){const box=$('report'),ls=now.msg.trim().split('\n').filter(l=>!l.startsWith('ok ')),e=ls.filter(l=>l.startsWith('error')).length,w=ls.length-e;
   const p=document.createElement('p');p.textContent=e?`${e} ${e>1?'errores':'error'}. Toca uno para ir a su línea.`:w?`${w} ${w>1?'avisos':'aviso'}. El diseño se dibuja igual.`:'Sin errores ni avisos.';
   const u=document.createElement('ul');for(const l of ls){const li=document.createElement('li'),b=document.createElement('button');b.className=l.startsWith('error')?'e':'w';b.textContent=l.replace(/^(error|warn) L(\d+) /,'Línea $2: ').replace(/ \((use|add it with) -[fi][^)]*\)/,'');const n=l.match(/ L(\d+) /);b.onclick=()=>n&&goto(+n[1]);li.append(b);u.append(li)}
-  box.replaceChildren(p);if(ls.length)box.append(u);if(/not loaded|missing-glyph/.test(now.msg)){const b=document.createElement('button');b.className='btn';b.textContent='Agregar fuentes o fotos';b.onclick=()=>openFiles();box.append(b)}}
+  box.replaceChildren(p);if(ls.length)box.append(u);const miss=lacking(now.msg),b=document.createElement('button');b.className='btn';
+  if(miss.some(n=>busy.has(n)))p.textContent='Descargando '+miss.filter(n=>busy.has(n)).join(', ')+'…';
+  else if(miss.length){b.textContent=`Descargar ${miss.join(', ')} de ${miss.every(n=>/^picsum-/.test(n))?'Picsum':'Fontsource'}`;b.onclick=async()=>{const r=bringAll(miss.map(n=>[n]),code.value,true);report();await r;added()};box.append(b)}
+  else if(/not loaded|missing-glyph/.test(now.msg)){b.textContent='Agregar fuentes o fotos';b.onclick=()=>openFiles(/image not loaded/.test(now.msg)?1:0);box.append(b)}}
 
 // ---------- picture ----------
 function size(){if(!now?.w)return;const s=$('stage'),k=full?1:Math.min(1,(s.clientWidth-84)/now.w,(s.clientHeight-66)/now.h),w=now.w*k,h=now.h*k;$('sheet').style.width=w+'px';$('sheet').style.height=h+'px';
@@ -239,21 +288,171 @@ function outline(only){const box=$('boxes');if(!now?.ok){box.replaceChildren();r
 function under(e){if(!now?.ok)return null;const r=$('view').getBoundingClientRect(),x=(e.clientX-r.left)/r.width*now.w,y=(e.clientY-r.top)/r.height*now.h;return now.boxes.findLast(b=>x>=b.x&&x<=b.x+b.w&&y>=b.y&&y<=b.y+b.h)}
 
 // ---------- files ----------
-let quiet;function say(t,bad){const s=$('said');(document.querySelector('dialog[open]')??document.body).append(s);s.textContent=t;s.hidden=false;clearTimeout(quiet);quiet=setTimeout(()=>s.hidden=true,bad?7000:3200)}
-function insert(t){if(!code.selectionStart){const m=code.value.match(/^[ ]*text .*$/m);if(m){const q=m.index+m[0].length;code.setSelectionRange(q,q)}}code.focus();const a=code.selectionStart,b=code.value;const pre=a&&!/\s/.test(b[a-1])?' ':'',post=a<b.length&&!/\s/.test(b[a])?' ':'';code.setRangeText(pre+t+post,a,code.selectionEnd,'end');refresh()}
-function chips(){const mk=(l,f)=>l.map(n=>{const b=document.createElement('button');b.textContent=f(n);b.onclick=()=>{document.querySelector('dialog[open]')?.close();location.hash='playground';route();insert(f(n))};return b});$('fonts').replaceChildren(...mk(['mono','serif'],n=>n),...mk(have.fonts,n=>'font='+n));$('images').replaceChildren(...mk(have.images,n=>'@'+n))}
-const openFiles=()=>{chips();$('files').showModal()};
+let quiet;function say(t,bad,act){const s=$('said');(document.querySelector('dialog[open]')??document.body).append(s);s.textContent=t;if(act){const b=el('button','',act[0]);b.onclick=()=>{s.hidden=true;act[1]()};s.append(b)}s.hidden=false;clearTimeout(quiet);quiet=setTimeout(()=>s.hidden=true,act?9000:bad?7000:3200)}
+const openFiles=(k=0)=>{dock();tab(k);$('files').showModal()},dock=()=>$('files').classList.toggle('side',!$('play').hidden);
+function tab(k){for(let i=0;i<3;i++){$('t'+i).setAttribute('aria-selected',i===k);$('t'+i).tabIndex=i===k?0:-1;$('p'+i).hidden=i!==k}$('files').scrollTop=0;editing=null;panel(true);if(!k)catalogue();if(k===1&&!$('picsum').firstChild)gallery()}
 const WHY=['','no es una fuente válida','no sirve: solo se leen fuentes con contornos TrueType, no las CFF (.otf), WOFF ni de mapas de bits','no entra: el nombre no es válido o ya hay demasiadas'];
-function added(){wallOld=true;now=null;chips();if(!$('wall').hidden)wall();refresh()}
-async function take(files){const ok=[],bad=[];
-  for(const f of files){const b=new Uint8Array(await f.arrayBuffer());
+function added(){wallOld=true;now=null;panel();if(!$('wall').hidden)wall();refresh()}
+async function take(list){const ok=[],bad=[];let k=-1;
+  for(const f of list){const b=new Uint8Array(await f.arrayBuffer());
     if(/\.tz$/i.test(f.name)){location.hash='playground';route();load('');code.value=dec.decode(b);refresh();ok.push(f.name);continue}
-    if(/\.(ttf|ttc|otf|woff2?)$/i.test(f.name)){const n=fontName(f.name),r=add('fonts',n,b);r?bad.push(`${f.name} ${WHY[r]}`):ok.push('font='+n);continue}
-    let n=imageName(f.name),r=add('images',n,b);
-    if(r===1||r===2)try{const im=await createImageBitmap(f),c=new OffscreenCanvas(im.width,im.height);c.getContext('2d').drawImage(im,0,0);r=add('images',n,new Uint8Array(await(await c.convertToBlob()).arrayBuffer()))}catch{} // WebP, AVIF, GIF: the browser reads them
-    r?bad.push(`${f.name} no es una foto que se pueda leer`):ok.push('@'+n)}
-  if(ok.length)added();say([ok.length?'Agregado: '+ok.join(', '):'',...bad].filter(Boolean).join('\n'),bad.length)}
-let sysAll=[];function sysShow(){const q=$('sysq').value.toLowerCase().replace(/[^a-z0-9]/g,'');$('syslist').replaceChildren(...sysAll.filter(f=>f.fullName.toLowerCase().replace(/[^a-z0-9]/g,'').includes(q)).slice(0,150).map(f=>{const b=document.createElement('button');b.textContent=f.fullName;b.onclick=async()=>{const n=fontName(f.postscriptName),r=add('fonts',n,new Uint8Array(await(await f.blob()).arrayBuffer()));if(r)say(`${f.fullName} ${WHY[r]}`,1);else{added();say('Agregado: font='+n)}};return b}))}
+    if(/\.(ttf|ttc|otf|woff2?)$/i.test(f.name)){const[a,r]=own('fonts',fontName(f.name),b,f.name);r?bad.push(`${f.name} ${WHY[r]}`):(ok.push('font='+a.name),k=k<0?0:k);continue}
+    let[a,r]=own('images',imageName(f.name),b,f.name);
+    if(r===1||r===2)try{const im=await createImageBitmap(f),c=new OffscreenCanvas(im.width,im.height);c.getContext('2d').drawImage(im,0,0);[a,r]=own('images',imageName(f.name),new Uint8Array(await(await c.convertToBlob()).arrayBuffer()),f.name)}catch{} // WebP, AVIF, GIF: the browser reads them
+    r?bad.push(r===3?`${f.name} no entra: ya hay demasiadas fotos`:`${f.name} no es una foto que se pueda leer`):(ok.push('@'+a.name),k=k<0?1:k)}
+  if(ok.length)added();if(k>=0){if($('files').open)tab(k);else openFiles(k)}say([ok.length?'Agregado: '+ok.join(', '):'',...bad].filter(Boolean).join('\n'),bad.length)}
+let sysAll=[];function sysShow(){const q=$('sysq').value.toLowerCase().replace(/[^a-z0-9]/g,'');$('syslist').replaceChildren(...sysAll.filter(f=>f.fullName.toLowerCase().replace(/[^a-z0-9]/g,'').includes(q)).slice(0,150).map(f=>{const b=document.createElement('button');b.textContent=f.fullName;b.onclick=async()=>{const[a,r]=own('fonts',fontName(f.postscriptName),new Uint8Array(await(await f.blob()).arrayBuffer()),f.fullName);if(r)say(`${f.fullName} ${WHY[r]}`,1);else{added();tab(0);say('Agregado: font='+a.name)}};return b}))}
+
+// ---------- the person's fonts and photos ----------
+// {kind, name, from, src, files, pin}. src: where it can be had again ({f,w,it} of Fontsource or {picsum}), nothing if it was a file. files: [alphabet, bytes],
+// the first one goes in under the name. pin: it stays; without it, what was only tried goes away once no design uses it. All are kept in this browser.
+const assets=new Map,base=[],thumb={},look=new WeakMap,mounted=new Set;let editing=null;
+const keyOf=a=>a.kind+'/'+a.name,rx=t=>t.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),title2=a=>(a.kind==='fonts'?'font=':'@')+a.name;
+const vault=new Promise(ok=>{setTimeout(()=>ok(null),1500);try{const r=indexedDB.open('trazo',1);r.onupgradeneeded=()=>r.result.createObjectStore('assets');r.onsuccess=()=>ok(r.result);r.onerror=()=>ok(null)}catch{ok(null)}});
+async function keepIn(a,gone){const d=await vault;if(!d)return false;return new Promise(ok=>{try{const t=d.transaction('assets','readwrite'),s=t.objectStore('assets');if(gone)s.delete(gone);if(a)s.put(a,keyOf(a));t.oncomplete=()=>ok(true);t.onerror=t.onabort=()=>ok(false)}catch{ok(false)}})}
+let warned=false;async function save(a,gone){assets.set(keyOf(a),a);if(!await keepIn(a,gone)&&!warned){warned=true;say('El navegador no deja guardar aquí tus fuentes y fotos: se pierden al cerrar la página.',1)}}
+async function restore(){const d=await vault;if(!d)return;const l=await new Promise(ok=>{const r=d.transaction('assets').objectStore('assets').getAll();r.onsuccess=()=>ok(r.result);r.onerror=()=>ok([])});
+  for(const a of l){if(a.pin||usedBy(a).length){if(!mount(a))assets.set(keyOf(a),a)}else keepIn(null,keyOf(a))}}
+function mount(a){const r=add(a.kind,a.name,a.files[0][1]);if(r||a.kind==='images')return r;for(const[s,b]of a.files.slice(1)){const k=a.src?[a.src.f.id,s,a.src.w,a.src.it].join():keyOf(a)+s;if(!mounted.has(k)&&!add('fonts','x-'+(mounted.size+1),b))mounted.add(k)}return 0}
+function rebuild(){X=new WebAssembly.Instance(mod,{}).exports;mounted.clear();for(const x of base)add(...x);for(const a of assets.values())mount(a)} // the engine only adds: to take something away, it starts again with the rest
+function own(kind,name,b,from){const o=assets.get(kind+'/'+name),a={kind,name:o&&!o.src?name:free(kind,name),from,files:[['',b]],pin:true},r=mount(a);if(!r)save(a);return[a,r]} // the same file again takes the place of the old one
+
+// names
+const visible=a=>a.pin||usedBy(a).length>0;
+const taken=(kind,n)=>have[kind].includes(n)||(kind==='fonts'&&/^(mono|serif|sans|x-\d+)$/.test(n))||(assets.has(kind+'/'+n)&&visible(assets.get(kind+'/'+n)));
+function free(kind,n){if(!taken(kind,n))return n;const[,a,b]=n.match(/^(.*?)(\.[^.]*)?$/);for(let i=2;;i++){const t=a.slice(0,30-(b?.length??0)-String(i).length-1)+'-'+i+(b??'');if(!taken(kind,t))return t}}
+const clean=(kind,t)=>t.trim().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\s+/g,'-').replace(kind==='fonts'?/[^\w-]/g:/[^\w.-]/g,'').replace(/^[.-]+|[.-]+$/g,'').slice(0,30);
+
+// Where a design names an asset: outside the strings, in the style of a part {words|here}, and in the data of each and of components
+function refs(src,a,to){const n=rx(a.name),mark=a.kind==='fonts'?'font=':'@',tok=new RegExp((a.kind==='fonts'?'font=':'@')+n+(a.kind==='fonts'?'(?![\\w-])':'(?![\\w.-])'),'g'),data=new RegExp(`(["|])(${mark}${src.includes(mark+'$')?'|':''})${n}(?=["|])`,'g'); // font=$2 takes a bare name
+  return src.split('\n').map(l=>/^\s*\/\//.test(l)?l:l.split(/("[^"]*"?)/).map((t,i)=>{if(!(i%2))return t.replace(tok,()=>mark+to);t=t.replace(/\|[^{}|]*\}/g,m=>m.replace(tok,()=>mark+to));return isText(l)?t:t.replace(data,(m,q,k)=>q+k+to)}).join('')).join('\n')}
+const uses=(src,a)=>refs(src,a,'\0')!==src;
+let begun=false;const saved=()=>['',TRY,...names].map(k=>[k,begun&&k===cur?code.value:store.get('code:'+k)]).filter(x=>x[1]);
+const usedBy=a=>saved().filter(([k,t])=>uses(t,a)).map(x=>x[0]);
+function without(src,a){const n=rx(a.name),tok=new RegExp(a.kind==='fonts'?`\\s*font=${n}(?![\\w-])`:`\\s*@${n}(?![\\w.-])`,'g'); // an img keeps its photo: it cannot do without one
+  return src.split('\n').map(l=>/^\s*(\/\/|img\b)/.test(l)?l:l.split(/("[^"]*"?)/).map((t,i)=>i%2?t.replace(/\|[^{}|]*\}/g,m=>m.replace(tok,'')).replace(/\{([^{}|]*)\|\s*\}/g,'$1'):t.replace(tok,'')).join('')).join('\n')}
+
+function tidy(){for(const[k,a]of assets)if(!visible(a)){assets.delete(k);keepIn(null,k)}}
+function setCode(t){const y=code.scrollTop,x=code.selectionStart;code.value=t;code.setSelectionRange(Math.min(x,t.length),Math.min(x,t.length));code.scrollTop=y}
+function rename(a,to){ // '' or why not. Every design that names it follows
+  const n=clean(a.kind,to);if(!n)return'Escribe un nombre con letras o números.';if(n===a.name){a.pin=true;save(a);return''}
+  if(taken(a.kind,n))return/^(mono|serif|sans|x-\d+)$/.test(n)?`«${n}» es un nombre del lenguaje. Elige otro.`:`Ya tienes ${a.kind==='fonts'?'una fuente':'una foto'} que se llama «${n}».`;
+  for(const[k,t]of saved()){const u=refs(t,a,n);if(u===t)continue;if(k===cur)setCode(u);else store.set('code:'+k,u)}
+  const old=keyOf(a),b={...a,name:n,pin:true},l=[...assets].map(([k,v])=>k===old?b:v);if(look.has(a))look.set(b,look.get(a));assets.clear();for(const v of l)assets.set(keyOf(v),v);save(b,old);rebuild();added();return''}
+function remove(a){const k=keyOf(a),before=code.value,at=cur,list=[...assets.values()],others=usedBy(a).filter(x=>x!==cur).map(x=>x===TRY?'De la guía':x?title(x):'En blanco');assets.delete(k);keepIn(null,k);
+  const after=uses(before,a)?without(before,a):before;if(after!==before)setCode(after);rebuild();added();
+  const left=after.split('\n').flatMap((l,i)=>uses(l,a)?[i+1]:[]);
+  say(`Quitaste ${title2(a)}.`+(left.length?` La línea ${left[0]} todavía la pide.`:'')+(others.length?` También la usa: ${others.join(', ')}.`:''),0,['Deshacer',()=>{const l=[...assets.values()];assets.clear();for(const v of [...list.filter(v=>v===a||l.includes(v)),...l])assets.set(keyOf(v),v);keepIn(a);rebuild();if(cur===at&&code.value===after)setCode(before);added()}])}
+
+// the rows of the panel
+function steady(id,f){const top=()=>$(id).getBoundingClientRect().top,a=top();f();$('files').scrollTop+=top()-a} // a new row above does not move the list under the finger
+function mine(kind,on){const box=$('my'+kind),l=[...assets.values()].filter(a=>a.kind===kind&&visible(a)),typing=box.contains(document.activeElement)&&document.activeElement.tagName==='INPUT';
+  box.hidden=!l.length;$('no'+kind).hidden=!!l.length;
+  box.replaceChildren(...l.map(a=>editing?.key===keyOf(a)?form(a):line(a,a.name===on)));if(typing)box.querySelector('input')?.focus()}
+function line(a,on){const d=el('div','asset'),u=el('button','use'),t=el('span'),r=el('button','btn','Renombrar'),q=el('button','btn','Quitar'),font=a.kind==='fonts';
+  let pic;if(font){pic=el('i','','Aa');if(!look.has(a)){const n='mine-'+Math.random().toString(36).slice(2);look.set(a,n);new FontFace(n,a.files[0][1]).load().then(f=>document.fonts.add(f)).catch(()=>{})}pic.style.fontFamily=`"${look.get(a)}",var(--ui)`}
+  else{pic=el('img');pic.alt='';if(!look.has(a))look.set(a,URL.createObjectURL(new Blob([a.files[0][1]])));pic.src=look.get(a)}
+  t.append(el('b','',a.name),el('small','',a.from+(a.pin?'':'. Solo mientras se use')));u.append(pic,t);u.setAttribute('aria-pressed',on);u.title=`Usar ${title2(a)}`;r.setAttribute('aria-label','Renombrar '+a.name);q.setAttribute('aria-label','Quitar '+a.name);
+  u.onclick=()=>{picked=null;turn++;font?put('fwhere',l=>setFont(l,'font='+a.name)):put('pwhere',l=>setPhoto(l,a.name))};r.onclick=()=>{editing={key:keyOf(a),text:a.name};panel();$('my'+a.kind).querySelector('input').select()};q.onclick=()=>remove(a);d.append(u,r,q);return d}
+function form(a){const d=el('form','asset'),i=el('input'),g=el('button','btn main','Guardar'),c=el('button','btn','Cancelar'),h=el('p','hint'),mark=a.kind==='fonts'?'font=':'@';const show=()=>{const n=clean(a.kind,i.value);h.className='hint';h.textContent=n?`En el código se escribe ${mark}${n}`:'Letras, números y guiones.'};
+  const close=()=>{editing=null;panel();[...$('my'+a.kind).querySelectorAll('.btn')].find(b=>b.getAttribute('aria-label')?.startsWith('Renombrar'))?.focus()};
+  i.value=editing.text;i.maxLength=60;i.setAttribute('aria-label','Nuevo nombre de '+a.name);i.oninput=()=>{editing.text=i.value;show()};c.type='button';c.onclick=close;
+  i.onkeydown=e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();close()}};d.onsubmit=e=>{e.preventDefault();const k=editing;editing=null;const no=rename(a,i.value);if(no){editing=k;h.className='hint no';h.textContent=no;i.focus()}else{panel();say('Guardado')}};show();d.append(i,g,c,h);return d}
+
+// ---------- trying fonts and photos on the design ----------
+// What is chosen is written in the line that the panel says, in place of what that line had.
+const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!==undefined)e.textContent=x;return e};
+const bare=(l,f)=>l.split(/("[^"]*"?)/).map((t,i)=>i%2?t:f(t)).join(''); // changes a line, but not its strings
+const outside=l=>l.replace(/"[^"]*"?/g,' '),isText=l=>/^\s*text\s/.test(l),holds=l=>/^\s*(canvas|col|row|grid|box|circle|img|triangle|hexagon|star|poly|arc|path|text)\b/.test(l);
+const setFont=(l,t)=>bare(l,x=>x.replace(/\s+(font=\S*|mono|serif)(?=\s|$)/g,'')).trimEnd()+(t?' '+t:''),setPhoto=(l,n)=>bare(l,x=>x.replace(/\s+@\S*/g,'')).trimEnd()+' @'+n;
+const fontOf=l=>outside(l).match(/\sfont=(\S+)|\s(mono|serif)(?=\s|$)/)?.slice(1).find(Boolean)??'';
+function options(sel,ok,all,first,fresh){const ls=code.value.split('\n'),was=sel.value,at=lineAt()-1,o=ls.flatMap((l,i)=>ok(l)?[new Option(`Línea ${i+1}: ${isText(l)?l.match(/"[^"]*"?/)?.[0].slice(0,40)??'text':l.trim().slice(0,40)}`,i)]:[]);
+  if(all&&o.length>1)o.unshift(new Option(all,'all'));sel.replaceChildren(...o);sel.disabled=!o.length;const has=v=>o.some(x=>x.value===String(v));
+  sel.value=!fresh&&has(was)?was:code.selectionStart&&has(at)?at:has(first(ls))?first(ls):o.at(-1)?.value??''}
+const linesOf=sel=>sel.value==='all'?code.value.split('\n').flatMap((l,i)=>isText(l)?[i]:[]):sel.value===''?[]:[+sel.value];
+const title1=ls=>{let at=ls.findIndex(isText),top=0;ls.forEach((l,i)=>{const k=isText(l)&&!/\$\d/.test(l)?+(outside(l).match(/\s(\d+)(?=\s|$)/)?.[1]??16):0;if(k>top){top=k;at=i}});return at}; // the largest one
+function panel(fresh){if(!$('files').open&&!fresh)return;
+  options($('fwhere'),isText,'Todos los textos',title1,fresh);options($('pwhere'),holds,'',ls=>{const a=ls.findIndex(l=>holds(l)&&/\s@/.test(outside(l)));return a>=0?a:ls.findIndex(l=>/^\s*canvas\b/.test(l))},fresh);
+  const ls=code.value.split('\n'),f=linesOf($('fwhere')).map(i=>fontOf(ls[i])),on=f.length&&f.every(x=>x===f[0])?f[0]:null,ph=outside(ls[linesOf($('pwhere'))[0]]??'').match(/\s@(\S+)/)?.[1];
+  $('fonts').replaceChildren(...[['','Inter'],['mono','mono'],['serif','serif'],...have.fonts.map(n=>[n,n])].map(([n,t])=>{const b=el('button','',t);b.setAttribute('aria-pressed',n===on);b.onclick=()=>{picked=null;turn++;put('fwhere',l=>setFont(l,n==='mono'||n==='serif'||!n?n:'font='+n))};return b}));
+  mine('fonts',on);mine('images',ph);const phs=assets.get('images/'+ph)?.src?.picsum;for(const d of $('picsum').children){d.firstChild.setAttribute('aria-pressed',d.pid===phs);plus(d)}
+  $('images').replaceChildren(...have.images.map(n=>tile(n,n,thumb[n],n===ph,()=>{turn++;put('pwhere',l=>setPhoto(l,n))})));
+  for(const d of $('flist').children){d.firstChild.setAttribute('aria-pressed',f.length>0&&f.every(x=>assets.get('fonts/'+x)?.src?.f.id===d.fam.id));addable(d)}}
+function tile(n,label,src,on,go){const b=el('button','tile'),i=el('img');i.src=src??'';i.alt='';i.loading='lazy';b.append(i,el('b','',label));b.title=label;b.setAttribute('aria-pressed',on);b.onclick=()=>go(b);return b}
+function rewrite(sel,f){const ls=code.value.split('\n');for(const i of linesOf($(sel)))ls[i]=f(ls[i],i);return ls.join('\n')}
+function put(sel,f){if($(sel).value===''){say(sel==='fwhere'?'Este diseño no tiene textos. Escribe uno y vuelve a probar.':'Este diseño no tiene dónde poner una foto.',1);return}
+  const at=linesOf($(sel))[0],y=code.scrollTop;code.value=rewrite(sel,f);if($(sel).value!=='all'){const e=code.value.split('\n').slice(0,at+1).join('\n').length;code.setSelectionRange(e,e)}code.scrollTop=y;
+  if($('play').hidden){location.hash='playground';route()}refresh();panel()}
+
+// ---------- Fontsource and Picsum, only for this page ----------
+// Fontsource splits each family in one file per alphabet, weight and style. The engine wants one file per name, so NAME gets the alphabet that its
+// texts use most, and the others go in under names of their own: the engine looks there for the letters that NAME does not have.
+const FS='https://cdn.jsdelivr.net/fontsource/fonts/',ALIAS={hebreo:'noto-sans-hebrew',tailandes:'noto-sans-thai',nastaliq:'noto-nastaliq-urdu'}; // the names in ejemplos/mundo.tz
+const SCRIPTS=[['arabic',/[\u0600-\u06ff\u0750-\u077f\ufb50-\ufdff\ufe70-\ufefc]/g],['hebrew',/[\u0590-\u05ff]/g],['thai',/[\u0e00-\u0e7f]/g],['lao',/[\u0e80-\u0eff]/g],['cyrillic',/[\u0400-\u04ff]/g],['greek',/[\u0370-\u03ff]/g],['japanese',/[\u3040-\u30ff\u4e00-\u9fff]/g],['chinese-simplified',/[\u4e00-\u9fff]/g],['korean',/[\uac00-\ud7af]/g],['emoji',/\p{Extended_Pictographic}/gu],['vietnamese',/[\u0102\u0103\u0110\u0111\u01a0\u01a1\u01af\u01b0\u1ea0-\u1ef9]/g],['latin-ext',/[\u0100-\u02ff\u1e00-\u1e9f]/g]];
+const NICE='playfair-display,bebas-neue,poppins,lobster,montserrat,abril-fatface,caveat,space-grotesk,dm-serif-display,oswald,pacifico,fraunces,archivo-black,raleway,permanent-marker,lora,anton,syne,roboto-slab,dancing-script,righteous,cormorant-garamond,press-start-2p,bungee,rubik,shadows-into-light,alfa-slab-one,work-sans,monoton,ibm-plex-mono,special-elite,unbounded'.split(',');
+const KINDS=[['','Todas'],['sans-serif','Sans'],['serif','Serif'],['display','Para títulos'],['handwriting','Manuscritas'],['monospace','Ancho fijo']];
+const failed=new Set,busy=new Set,nope=new Set,files=new Map,families=new Map;let all=null,picked=null,turn=0;
+const near=(l,w)=>l.reduce((a,b)=>Math.abs(b-w)<Math.abs(a-w)?b:a);
+async function get(u){const r=await fetch(u,{signal:AbortSignal.timeout(20000)});if(!r.ok)throw r.status===404?404:Error(r.status);return r}
+const once=(m,k,f)=>{if(!m.has(k)){const p=f();m.set(k,p);p.catch(()=>m.delete(k))}return m.get(k)};
+const family=id=>once(families,id,async()=>(await get('https://api.fontsource.org/v1/fonts/'+id)).json());
+const bytesOf=u=>once(files,u,async()=>new Uint8Array(await(await get(u)).arrayBuffer()));
+const cut=(f,sub,w,it,ext)=>`${FS}${f.id}@latest/${sub}-${w}-${it?'italic':'normal'}.${ext}`;
+async function parse(name){ // poppins, poppins-800, poppins-800-italic; but goudy-bookletter-1911 is a family
+  const id=ALIAS[name]??name;try{const f=await family(id);return{f,w:near(f.weights,400),it:!f.styles.includes('normal')}}catch(e){const m=id.match(/^(.+?)(-\d{3,4})?(-italic)?$/);if(e!==404||m[1]===id)throw e;const f=await family(m[1]);return{f,w:near(f.weights,m[2]?+m[2].slice(1):400),it:!!m[3]&&f.styles.includes('italic')||!f.styles.includes('normal')}}}
+const nameOf=(f,w,it)=>{const n=f.id+(w===near(f.weights,400)?'':'-'+w)+(it&&f.styles.includes('normal')?'-italic':'');return n.length>30?f.id:n};
+function alphabets(f,name,src){const ls=src.split('\n').filter(l=>new RegExp(`font=${name}(?![\\w-])`).test(l)),t=(ls.some(l=>l.includes('$'))||!ls.length?src.split('\n'):ls).flatMap(l=>l.match(/"[^"]*"?/g)??[]).join(' ').replace(/\|[^{}"]*\}/g,' ');
+  const n=re=>t.match(re)?.length??0,found=SCRIPTS.filter(([s,re])=>f.subsets.includes(s)&&n(re)).map(([s,re])=>[s,n(re)]),top=found.filter(x=>!/^(vietnamese|latin-ext)$/.test(x[0])).sort((a,b)=>b[1]-a[1])[0],lat=f.subsets.includes('latin')?'latin':f.defSubset,main=top&&top[1]>n(/[a-z\u00c0-\u00ff]/gi)?top[0]:lat;
+  return[main,...new Set([...(main===lat?[]:[lat]),...found.map(x=>x[0])].filter(s=>s!==main))]}
+const specOf=(f,w,it)=>({f:{id:f.id,family:f.family,subsets:f.subsets,weights:f.weights,styles:f.styles,defSubset:f.defSubset},w,it});
+const sameFont=(f,w,it)=>[...assets.values()].find(a=>a.src?.f?.id===f.id&&a.src.w===w&&a.src.it===it),samePhoto=id=>[...assets.values()].find(a=>a.src?.picsum===id);
+async function bring(name,src,pin,spec){ // '' or what went wrong. spec: which font or photo, when the name does not say it
+  busy.add(name);try{const photo=!!spec?.picsum||/^picsum-\d+$/.test(name),key=(photo?'images/':'fonts/')+name,old=assets.get(key);let a=old;
+    if(photo){if(!a){const p=await(await get(`https://picsum.photos/id/${spec?.picsum??name.slice(7)}/info`)).json(),k=1600/Math.max(p.width,p.height);
+        a={kind:'images',name,from:`${p.author}, de Picsum`,src:{picsum:p.id},files:[['',await bytesOf(`https://picsum.photos/id/${p.id}/${Math.round(p.width*k)}/${Math.round(p.height*k)}.jpg`)]]}}}
+    else if(!a||a.src){const o=a?.src??spec??specOf(...Object.values(await parse(name))),[main,...more]=alphabets(o.f,name,src),had=new Map(a?.files),file=s=>had.get(s)??bytesOf(cut(o.f,s,o.w,o.it,'ttf')),l=[[main,await file(main)]];
+      for(const s of new Set([...more,...had.keys()]))if(s!==main)try{l.push([s,await file(s)])}catch{nope.add([o.f.id,s,o.w,o.it].join())}
+      if(!a||a.files[0][0]!==main||l.length>a.files.length)a={kind:'fonts',name,from:`${o.f.family}${o.f.weights.length>1?' '+o.w:''}${o.it?' cursiva':''}, de Fontsource`,src:o,files:l,pin:a?.pin}}
+    const now_=assets.get(key);a.pin=!!(pin||a.pin||now_?.pin);if(a!==old){let r=mount(a);if(r===3){tidy();rebuild();r=mount(a)}if(r)return`${name} ${photo?'no se pudo leer o ya hay demasiadas fotos':WHY[r]}`}
+    failed.delete(name);save(a);return''}
+  catch(e){failed.add(name);return e===404?/^picsum-/.test(name)?`${name} no está en Picsum`:`${name} no está en Fontsource, o no tiene archivo .ttf`:`No se pudo descargar ${name}. Revisa la conexión o vuelve a probar en un rato.`}
+  finally{busy.delete(name)}}
+async function bringAll(list,src,pin){const bad=(await Promise.all(list.map(([n,spec])=>bring(n,src,pin,spec)))).filter(Boolean);if(bad.length)say(bad.join('\n'),1);return!bad.length} // list: [name, spec] of each
+const lacking=m=>[...new Set([...[...m.matchAll(/font not loaded "([a-z0-9][a-z0-9-]*)"/g)].map(x=>x[1]),...[...m.matchAll(/@(picsum-\d+)/g)].filter(()=>/error/.test(m)).map(x=>x[1])])];
+let later;function online(){clearTimeout(later);later=setTimeout(async()=>{ // a text in another alphabet brings its file
+  const src=code.value,l=[...assets.values()].filter(a=>a.src?.f&&!busy.has(a.name)&&!failed.has(a.name)&&uses(src,a)&&(()=>{const o=a.src,h=a.files.map(x=>x[0]),[m,...r]=alphabets(o.f,a.name,src);return m!==h[0]||r.some(s=>!h.includes(s)&&!nope.has([o.f.id,s,o.w,o.it].join()))})()).map(a=>[a.name]);
+  if(!l.length)return;await bringAll(l,src);added()},250)}
+
+// the list of families: only those from Google Fonts, because many of the others have no .ttf, which is what the engine reads. Written by hand, any name is tried
+const seen=new IntersectionObserver(es=>{for(const e of es)if(e.isIntersecting){seen.unobserve(e.target);const b=e.target,f=b.fam,s=f.subsets.includes('latin')?'latin':f.defSubset,n='fs-'+f.id,face=new FontFace(n,`url(${cut(f,s,near(f.weights,400),!f.styles.includes('normal'),'woff2')})`);face.load().then(()=>{document.fonts.add(face);b.firstChild.firstChild.style.fontFamily=`"${n}",var(--ui)`}).catch(()=>{}).finally(()=>b.classList.add('seen'))}},{rootMargin:'150px'});
+const end=new IntersectionObserver(es=>{if(es.some(e=>e.isIntersecting))listMore()},{rootMargin:'500px'});let found=[],shown=0,kind='';
+async function catalogue(){if(all){if(!$('flist').firstChild)list();return}$('fnote').textContent='Buscando la lista de Fontsource…';
+  try{const ok=new Set(['latin','emoji',...SCRIPTS.map(x=>x[0])]);all=(await(await get('https://api.fontsource.org/v1/fonts')).json()).filter(f=>f.type==='google'&&f.category!=='icons'&&f.id.length<=30&&f.id!=='noto-color-emoji'&&f.id!=='noto-color-emoji-compat-test'&&f.subsets.some(s=>ok.has(s)));for(const f of all)families.set(f.id,Promise.resolve(f));$('fq').placeholder=`Buscar entre ${num(all.length)} fuentes de Fontsource`;list()}
+  catch{$('fnote').textContent='No se pudo leer la lista de Fontsource. ';const b=el('button','btn','Reintentar');b.onclick=catalogue;$('fnote').append(b)}}
+function list(){if(!all)return;const key=s=>s.toLowerCase().normalize('NFD').replace(/[^a-z0-9]/g,''),q=key($('fq').value),rank=f=>{const i=NICE.indexOf(f.id);return i<0?99:i};
+  found=all.filter(f=>(!kind||f.category===kind)&&key(f.family).includes(q)).sort((a,b)=>(q?key(b.family).startsWith(q)-key(a.family).startsWith(q):0)||rank(a)-rank(b));shown=0;$('flist').replaceChildren();
+  $('fkind').replaceChildren(...KINDS.map(([k,t])=>{const b=el('button','',t);b.setAttribute('aria-pressed',k===kind);b.onclick=()=>{kind=k;list()};return b}));listMore()}
+function listMore(){end.disconnect();const l=found.slice(shown,shown+30);shown+=l.length;
+  $('flist').append(...l.map(f=>{const d=el('div','frow'),b=el('button','face'),k=el('button','btn');d.fam=f;d.append(b,k);b.append(el('span','',f.family),el('small','',f.weights.length>1?f.weights.length+' grosores':'1 grosor'));b.onclick=()=>tryFont(f,b);k.onclick=()=>keepFont(f,k);addable(d);seen.observe(d);return d}));
+  $('fnote').textContent=!found.length?'Ninguna fuente se llama así.':shown<found.length?'':'Las fuentes vienen de Fontsource, por internet. Cada una tiene su licencia, casi siempre libre.';if(shown<found.length)end.observe($('fnote'))}
+const chosen=(f,w)=>[f,near(f.weights,+$('fweight').value||w),!f.styles.includes('normal')||$('fitalic').checked&&f.styles.includes('italic')];
+const naming=(f,w,it)=>sameFont(f,w,it)?.name??free('fonts',nameOf(f,w,it)); // the name that the person gave it, if there is one
+function addable(d){const k=d.lastChild,on=!!sameFont(...chosen(d.fam,400))?.pin;k.textContent=on?'Agregada':'Agregar';k.disabled=on;k.setAttribute('aria-label',`${k.textContent}: ${d.fam.family}`)}
+async function keepFont(f,k){const c=chosen(f,400),n=naming(...c);k.disabled=true;k.textContent='Descargando…';const ok=await bringAll([[n,specOf(...c)]],code.value,true);steady('flist',panel);if(ok)say(`Agregada. Se usa con font=${n}`)}
+async function tryFont(f,b){picked=f;const t=++turn,list=new Map;
+  if($('fwhere').value===''){put('fwhere');return}
+  const f2=l=>{const c=chosen(f,+(outside(l).match(/\sw=(\d+)/)?.[1]??400)),n=naming(...c);list.set(n,specOf(...c));return setFont(l,'font='+n)},src=rewrite('fwhere',f2);
+  b?.classList.add('busy');const ok=await bringAll([...list],src);b?.classList.remove('busy');if(t!==turn)return;if(ok){wallOld=true;steady('flist',()=>put('fwhere',f2))}}
+function plus(d){const k=d.lastChild,on=!!samePhoto(d.pid)?.pin;k.textContent=on?'✓':'+';k.disabled=on;k.title=on?'Está en tus fotos':'Guardar en tus fotos';k.setAttribute('aria-label',k.title)}
+const small=id=>`https://picsum.photos/id/${id}/260/195.jpg`;
+async function gallery(){$('pnote').textContent='Buscando fotos…';$('more').disabled=true;
+  try{const l=await(await get(`https://picsum.photos/v2/list?limit=12&page=${1+Math.floor(Math.random()*80)}`)).json();
+    $('picsum').replaceChildren(...l.map(p=>{const d=el('div','pic'),n=()=>samePhoto(p.id)?.name??free('images','picsum-'+p.id),go=async pin=>{const x=n(),t=++turn;d.firstChild.classList.add('busy');const ok=await bringAll([[x,{picsum:p.id}]],'',pin);d.firstChild.classList.remove('busy');if(ok&&pin){steady('picsum',panel);say(`Agregada. Se usa con @${x}`)}else if(ok&&t===turn){wallOld=true;steady('picsum',()=>put('pwhere',l=>setPhoto(l,x)))}},k=el('button','plus');
+      d.pid=p.id;k.onclick=()=>go(true);d.append(tile('',p.author,small(p.id),false,()=>go()),k);plus(d);return d}));$('pnote').textContent=''}
+  catch{$('pnote').textContent='No se pudo conectar con Picsum. Revisa la conexión y vuelve a probar.'}$('more').disabled=false}
+function wireOnline(){for(let i=0;i<3;i++){$('t'+i).onclick=()=>tab(i);$('t'+i).onkeydown=e=>{const d=e.key==='ArrowRight'?1:e.key==='ArrowLeft'?2:0;if(d){tab((i+d)%3);$('t'+(i+d)%3).focus()}}}
+  $('fq').oninput=list;$('more').onclick=gallery;$('fwhere').onchange=$('pwhere').onchange=()=>panel();$('fweight').onchange=$('fitalic').onchange=()=>{for(const d of $('flist').children)addable(d);if(picked)tryFont(picked,[...$('flist').children].find(d=>d.fam===picked)?.firstChild)};
+  for(const b of document.querySelectorAll('[data-up]'))b.onclick=()=>$('file').click()}
 
 // ---------- guide ----------
 const rich=s=>esc(s).replace(/`([^`]+)`/g,'<code>$1</code>');
@@ -264,10 +463,11 @@ function guide(){if($('people').firstChild)return;$('people').append(...GUIDE.ma
 function version(agent){for(const[b,p,on]of[['tp','people',!agent],['ta','agents',agent]]){$(b).setAttribute('aria-selected',on);$(b).tabIndex=on?0:-1;$(p).hidden=!on}$('spec').scrollTop=0;store.set('guideFor',agent?'agents':'people')}
 
 // ---------- wiring ----------
-function route(){const p=location.hash==='#playground';$('play').hidden=!p;$('wall').hidden=p;for(const a of document.querySelectorAll('nav a'))a.toggleAttribute('aria-current',(a.hash==='#playground')===p);$('copy').hidden=$('save').hidden=!p;if(p){size();paintCode()}else wall()}
+function route(){const p=location.hash==='#playground';$('play').hidden=!p;$('wall').hidden=p;for(const a of document.querySelectorAll('nav a'))a.toggleAttribute('aria-current',(a.hash==='#playground')===p);$('copy').hidden=$('save').hidden=!p;dock();if(p){size();paintCode()}else wall()}
 async function start(){
-  try{X=(await WebAssembly.instantiate(bytes(DATA.wasm),{})).instance.exports}catch(e){document.body.innerHTML='<p style="padding:40px">Este navegador no puede ejecutar el motor de Trazo. Prueba con una versión reciente de Chrome, Firefox, Edge o Safari.</p>';return}
-  for(const[f,b]of Object.entries(DATA.fonts))add('fonts',fontName(f),bytes(b));for(const[f,b]of Object.entries(DATA.images))add('images',f,bytes(b));
+  try{const r=await WebAssembly.instantiate(bytes(DATA.wasm),{});mod=r.module;X=r.instance.exports}catch(e){document.body.innerHTML='<p style="padding:40px">Este navegador no puede ejecutar el motor de Trazo. Prueba con una versión reciente de Chrome, Firefox, Edge o Safari.</p>';return}
+  for(const[f,b]of Object.entries(DATA.fonts)){have.fonts.push(fontName(f));base.push(['fonts',fontName(f),bytes(b)])}for(const[f,b]of Object.entries(DATA.images)){have.images.push(f);base.push(['images',f,bytes(b)]);thumb[f]=`data:image/${/png$/i.test(f)?'png':'jpeg'};base64,${b}`}
+  for(const x of base)add(...x);await restore();
   const l=draw('canvas 150x68 none\ntext "trazo" 76 serif #10201d ls=-1 at=0,-16\npath "M2 5C30 9 60 1 98 4" 128x8 vb=100,8 stroke=3,#ffcb2e at=2,58');if(l.ok)show($('logo'),l);
   $('spectext').textContent=DATA.spec;$('which').append(...['',...names].map(k=>new Option(k?title(k):'En blanco',k)));
   const k=store.get('last');if(k===TRY)offerTry();load(k!==null&&known(k)?k:names[0]);route();
@@ -282,7 +482,7 @@ async function start(){
   $('zoom').onclick=()=>{full=!full;$('zoom').textContent=full?'Ajustar a la ventana':'Ver al 100 %';size()};
   $('save').onclick=()=>{const b=enc.encode(code.value);mem().set(b,X.input());const p=X.png(X.input(),b.length,0);if(!p)return;const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([mem().slice(p,p+X.outlen())],{type:'image/png'}));a.download=(cur||'diseno')+'.png';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),9e3)};
   $('copy').onclick=async()=>{try{await navigator.clipboard.writeText(code.value)}catch{code.select();document.execCommand('copy')}say('Código copiado')};
-  $('openFiles').onclick=openFiles;$('openSpec').onclick=()=>{guide();version(store.get('guideFor')==='agents');$('spec').showModal()};
+  $('openFiles').onclick=()=>openFiles();wireOnline();$('openSpec').onclick=()=>{guide();version(store.get('guideFor')==='agents');$('spec').showModal()};
   $('tp').onclick=()=>version(false);$('ta').onclick=()=>version(true);for(const[a,b]of[['tp','ta'],['ta','tp']])$(a).onkeydown=e=>{if(e.key==='ArrowRight'||e.key==='ArrowLeft'){version(b==='ta');$(b).focus()}};
   const toClip=async(t,done)=>{try{await navigator.clipboard.writeText(t);say(done)}catch{say('El navegador no dejó copiar. Selecciona el texto y usa Ctrl+C.',1)}};$('copySpec').onclick=()=>toClip(DATA.spec,'Copiado para el agente');for(const d of document.querySelectorAll('dialog')){d.onclick=e=>{if(e.target===d||e.target.hasAttribute('data-close'))d.close()};d.onclose=()=>document.body.append($('said'))}
   $('pickFiles').onclick=()=>$('file').click();$('file').onchange=e=>{take([...e.target.files]);e.target.value=''};

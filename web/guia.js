@@ -34,7 +34,7 @@ grid 3 *x* gap=10
 text "Título grande" 48 w=800 ls=-1
 text "Antes {$ 480|gray} y ahora {$ 315|w=800 34 seagreen}" 24
 text "Con {serif|serif 30}, {mono|mono} y {color|crimson}." 24`,
-[['w=800','grosor: 400, 600 u 800'],['ls=-1','espacio entre letras'],['lh=1.2','alto de cada renglón'],['mono','letra de ancho fijo; `serif` es la otra que viene incluida'],['font=NOMBRE','una fuente que agregaste'],['center','centra los renglones; también `left` y `right`'],['fit=2','achica la letra hasta que entre en 2 renglones'],['lines=2','deja 2 renglones y corta el resto con «…»'],['bal','reparte los renglones para que queden parejos'],['\\n','salto de línea dentro del texto']]],
+[['w=800','grosor: 400, 600 u 800'],['ls=-1','espacio entre letras'],['lh=1.2','alto de cada renglón'],['mono','letra de ancho fijo; `serif` es la otra que viene incluida'],['font=NOMBRE','otra fuente: elígela en «Fuentes y fotos», que las trae de Fontsource, o agrega tu archivo. Ahí mismo le cambias el nombre'],['center','centra los renglones; también `left` y `right`'],['fit=2','achica la letra hasta que entre en 2 renglones'],['lines=2','deja 2 renglones y corta el resto con «…»'],['bal','reparte los renglones para que queden parejos'],['\\n','salto de línea dentro del texto']]],
 ['Resaltar, subrayar y tachar',['`bg=` pinta un fondo detrás de las letras, `underline` las subraya y `strike` las tacha. Sirven para el texto entero o, entre llaves, para una parte.','`lines=` pone un límite de renglones: lo que no entra se corta con puntos suspensivos. Úsalo cuando el texto venga de datos y no sepas cuánto mide.'],
 `canvas 640x240 white pad=24 gap=14
 text "{OFERTA|bg=crimson white w=800} {$ 480|strike gray} {$ 315|w=800 34}" 24

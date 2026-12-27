@@ -43,7 +43,13 @@ Sirven las fuentes con contornos TrueType (`.ttf`, `.ttc`). Para emoji en color 
 
 ## Página de ejemplos y playground
 
-`node web/build.mjs [carpeta de fuentes]` arma `out/demo.html`, un solo archivo que se abre con doble clic y dibuja todo con `trazo.wasm`. Muestra los ejemplos, el lenguaje explicado en dos versiones (para personas, en `web/guia.js`, y para agentes, que es `src/spec.txt`) y un editor en vivo, donde se pueden sumar fuentes y fotos, incluidas las fuentes instaladas en Chrome y Edge. Las fuentes de la carpeta (`fonts/extra` si no se indica otra) quedan dentro de la página; sin ellas, los ejemplos que las usan dicen cuáles faltan.
+`node web/build.mjs [carpeta de fuentes]` arma `out/demo.html`, un solo archivo que se abre con doble clic y dibuja todo con `trazo.wasm`. Muestra los ejemplos, el lenguaje explicado en dos versiones (para personas, en `web/guia.js`, y para agentes, que es `src/spec.txt`) y un editor en vivo, donde se pueden sumar fuentes y fotos, incluidas las fuentes instaladas en Chrome y Edge.
+
+«Fuentes y fotos» trae además tipografías de [Fontsource](https://fontsource.org) y fotos de [Picsum](https://picsum.photos): se tocan y se ven en el diseño al momento. Es solo de la página, y se conecta a internet recién cuando se abre ese panel o un diseño usa algo ya elegido; el motor sigue sin red. En el código quedan como `font=poppins-800` o `@picsum-237`.
+
+Las fuentes y fotos que agregas forman tu colección, que se guarda en el navegador. A cada una se le puede cambiar el nombre (`font=titulo`, `@portada`), y los diseños que la usan se actualizan solos; al quitarla, sale también del diseño abierto, y se puede deshacer. Las que vienen incluidas no se renombran ni se quitan, porque las usan los ejemplos. Para dibujar ese diseño con el binario hay que tener los archivos y pasarlos con el mismo nombre: `-f titulo=Poppins-ExtraBold.ttf -i portada=foto.jpg`.
+
+Las fuentes de la carpeta (`fonts/extra` si no se indica otra) quedan dentro de la página; sin ellas, los ejemplos que las usan dicen cuáles faltan.
 
 ## Errores y avisos
 
