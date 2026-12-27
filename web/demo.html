@@ -167,7 +167,8 @@ body.over::after{content:"Suelta aquí fuentes .ttf, fotos o un diseño .tz";pos
 const DATA="@DATA@";
 /*@GUIDE@*/
 const $=id=>document.getElementById(id),enc=new TextEncoder(),dec=new TextDecoder(),bytes=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
-const ABOUT={afiche:['Afiche','Formas grandes, un trazado propio y texto en serif.'],panel:['Panel de ventas','Columnas, tarjetas y barras que se acomodan solas.'],estilos:['Texto con estilos','Varios tamaños, colores y fuentes en un párrafo, con emoji.'],
+const ABOUT={anillos:['Metas y porcentajes','Anillos de progreso y una torta, con componentes propios.'],oferta:['Ofertas de la semana','Texto resaltado, tachado y cortado con puntos suspensivos.'],relieve:['Botones con relieve','Varias sombras por elemento, hacia afuera y hacia adentro.'],
+  afiche:['Afiche','Formas grandes, un trazado propio y texto en serif.'],panel:['Panel de ventas','Columnas, tarjetas y barras que se acomodan solas.'],estilos:['Texto con estilos','Varios tamaños, colores y fuentes en un párrafo, con emoji.'],
   fotos:['Fotos en cualquier forma','Una foto rellena cajas, estrellas, trazados y letras.'],mundo:['Otros alfabetos','Árabe, urdu, hebreo y tailandés, con sus uniones de letras.'],vidrio:['Vidrio esmerilado','Desenfoca y satura lo que queda detrás.'],
   girar:['Rotar y deformar','Giros, recortes y matrices con perspectiva.'],og:['Tarjeta para compartir','La imagen que acompaña a un enlace.'],esquinas:['Formas de esquina','Seis maneras de redondear la misma caja.']};
 const BLANK='canvas 800x500 #f4f6f5 pad=48 gap=16\ntext "Escribe {aquí|w=800 teal}" 56 w=600 #10201d ls=-1\ntext "Cada línea es un elemento. Los de adentro van con sangría." 22 #566b66\nrow gap=12\n  each "Uno|tomato" "Dos|gold" "Tres|seagreen"\n    col *x90 r=14 $2 center\n      text "$1" 24 w=600 white\n';

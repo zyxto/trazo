@@ -5,8 +5,11 @@ grid 3 | cols=200,*,2*,_ | cols=220+       equal | px, share, content | as many 
 row wrap                                   breaks into lines
 text "string" 48 w=800 COLOR               size, weight 400/600/800; \n breaks; wraps by itself
 text "Now {free|w=800 #e4002b} for {all|60 serif}" 32   part of a text with its own size, colour, w= ls= font= mono serif; they nest; \{ is a plain brace
+bg=PAINT | underline | strike   highlight or line, for a whole text or inside {}: "{$ 480|strike gray} {NEW|bg=#e4002b white}"
+lines=2   at most 2 lines, the rest is cut with …   (fit=2 shrinks the letters instead)
 path "M0 0L9 9" 24x24 vb=24 stroke=2,#fff  SVG path data, vb = viewBox size (vb=w,h stretches)
 triangle | hexagon | star | poly sides=8   stretched to SIZE; r= rounds the points; star inner=.45
+arc 200 from=0 to=270   degrees, or to=75%; clockwise from the top. With stroke= only: a progress ring, inside SIZE, round ends. With a fill: a pie slice; inner=.6 makes it a donut slice. Children go centred
 img @photo.jpg 400x_                       keeps its proportions where SIZE is _
 SIZE   40 | 200x90 | *x90 | _x40 | 50%x_ | 2*x_   * fill (2* = double share), _ auto (default)
 PAINT  #hex | #a>#b | #a>#b>#c@135 | #a>#b0@r   gradient, @degrees (180 = down), @r radial; #rrggbbaa ok; CSS colour names too: white, teal, transparent
@@ -19,19 +22,22 @@ pad=8 | pad=y,x | pad=t,r,b,l   gap=8 | gap=y,x   op=.5
 r=12 | r=tl,tr,br,bl   corner=squircle|ios|bevel|scoop|notch   smooth=.6 (ease the curve)
 blur=20 sat=1.6   blurs what is behind (glass: add a fill like #ffffff30)
 align=start|center|end|stretch  justify=start|center|end|between  center (both)  self=end (one child)
-stroke=1,PAINT  shadow=y,blur,COLOR  fill=PAINT
+stroke=1,PAINT  shadow=y,blur,COLOR  shadow=inset,y,blur,COLOR  fill=PAINT   write shadow= several times for several shadows, the first on top; not for text
 at=x,y   out of flow, from the parent's corner; r20,b20 from right/bottom; c,c centred
 text only: left|center|right  lh=1.2  ls=-1  mono|serif|font=NAME  bal (even lines)  fit=2 (shrink to 2 lines)
-let brand #ff5a1f      then $brand anywhere
+let brand #ff5a1f      then $brand anywhere, inside strings too: let name "Ana Paz", text "Hi {$name|w=800}"
 Built in: Latin letters of all Europe and Vietnamese, arrows, ✓ ✗ ★ ● ▲ ≈ ≤ ∞, currencies; mono has box-drawing lines. Emoji need a font too
 Arabic, Hebrew, Thai...: just write them. More fonts, for font=NAME and for letters the others lack: -f file.ttf, -f folder/, -f system (those installed) or -f NAME=file.ttf. Right-to-left text aligns right by itself.
 each "A|1" "B|2"       repeats its children, $1..$9 = fields
+def card               a component: its elements go below, indented, with $1..$9. Use it as an element: card "Fast|2 ms" or card "Fast" "2 ms". It takes data only, no children or attributes
 // comment
 Example:
 canvas 800x400 #0b1020>#1b2450@160 pad=48 gap=20
 text "Ship it" 72 w=800 white ls=-2
+def stat
+  col *x_ #ffffff14 r=16 pad=20 gap=6 stroke=1,#ffffff22
+    text "$1" 16 #9fb0ff
+    text "$2" 32 w=600 white
 row gap=16
-  each "Fast|2 ms" "Small|300 KB"
-    col *x_ #ffffff14 r=16 pad=20 gap=6 stroke=1,#ffffff22
-      text "$1" 16 #9fb0ff
-      text "$2" 32 w=600 white
+  stat "Fast|2 ms"
+  stat "Small|300 KB"

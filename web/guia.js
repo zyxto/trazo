@@ -34,7 +34,15 @@ grid 3 *x* gap=10
 text "Título grande" 48 w=800 ls=-1
 text "Antes {$ 480|gray} y ahora {$ 315|w=800 34 seagreen}" 24
 text "Con {serif|serif 30}, {mono|mono} y {color|crimson}." 24`,
-[['w=800','grosor: 400, 600 u 800'],['ls=-1','espacio entre letras'],['lh=1.2','alto de cada renglón'],['mono','letra de ancho fijo; `serif` es la otra que viene incluida'],['font=NOMBRE','una fuente que agregaste'],['center','centra los renglones; también `left` y `right`'],['fit=2','achica la letra hasta que entre en 2 renglones'],['bal','reparte los renglones para que queden parejos'],['\\n','salto de línea dentro del texto']]],
+[['w=800','grosor: 400, 600 u 800'],['ls=-1','espacio entre letras'],['lh=1.2','alto de cada renglón'],['mono','letra de ancho fijo; `serif` es la otra que viene incluida'],['font=NOMBRE','una fuente que agregaste'],['center','centra los renglones; también `left` y `right`'],['fit=2','achica la letra hasta que entre en 2 renglones'],['lines=2','deja 2 renglones y corta el resto con «…»'],['bal','reparte los renglones para que queden parejos'],['\\n','salto de línea dentro del texto']]],
+['Resaltar, subrayar y tachar',['`bg=` pinta un fondo detrás de las letras, `underline` las subraya y `strike` las tacha. Sirven para el texto entero o, entre llaves, para una parte.','`lines=` pone un límite de renglones: lo que no entra se corta con puntos suspensivos. Úsalo cuando el texto venga de datos y no sepas cuánto mide.'],
+`canvas 640x240 white pad=24 gap=14
+text "{OFERTA|bg=crimson white w=800} {$ 480|strike gray} {$ 315|w=800 34}" 24
+text "Termina el {domingo|underline w=600} y es para {todo el local|bg=#ffe14a}." 24
+row gap=20
+  text "Un texto que no se sabe cuánto va a medir" 20 *x_ lines=1
+  text "Otro texto que tampoco se sabe cuánto va a medir, pero con más lugar para mostrarse" 20 *x_ lines=2`,
+[['bg=#ffe14a','fondo detrás de las letras; también acepta un degradado'],['underline','subrayado, del color del texto'],['strike','tachado, del color del texto'],['lines=1','un solo renglón, con «…» si no entra']]],
 ['Colores y degradados',['Un color escrito solo es el relleno. Vale `#ff5a1f`, con dos cifras más para la transparencia (`#ff5a1f80`), o un nombre de CSS como `teal`.','Con `>` entre colores se hace un degradado. Después de `@` va el ángulo, o una `r` para que salga desde el centro.'],
 `canvas 640x170 white pad=20
 row *x* gap=12
@@ -44,15 +52,16 @@ row *x* gap=12
   col *x* teal>gold@90 r=10
   col *x* white>teal@r r=10`,
 [['fill=','el relleno, cuando prefieres decirlo con nombre'],['op=.5','transparencia de todo el elemento'],['none','sin relleno']]],
-['Bordes, esquinas y efectos',['`r` redondea las esquinas y `corner` cambia su forma. La sombra lleva tres datos: cuánto baja, cuánto se difumina y su color.','`blur` desenfoca lo que queda detrás. Con un relleno casi transparente, parece vidrio.'],
+['Bordes, esquinas y efectos',['`r` redondea las esquinas y `corner` cambia su forma. La sombra lleva tres datos: cuánto baja, cuánto se difumina y su color. Con `inset,` adelante cae hacia adentro, como si el elemento estuviera hundido. Puedes escribir varias: la primera queda arriba.','`blur` desenfoca lo que queda detrás. Con un relleno casi transparente, parece vidrio.'],
 `canvas 640x210 #dfe9e6 pad=24
 circle 150 tomato at=440,20
 row *x* gap=18
+  col *x* white r=20 shadow=inset,6,14,#00000055
   col *x* white r=20 shadow=8,20,#00000040
   col *x* white r=30 corner=squircle stroke=4,teal
   col *x* white r=26 corner=scoop
   col *x* #ffffff66 r=20 blur=12 stroke=1,white`,
-[['r=12','las cuatro esquinas; `r=20,0,20,0` va de a una, desde arriba a la izquierda'],['corner=','`round`, `squircle`, `ios`, `bevel`, `scoop` o `notch`'],['smooth=.6','suaviza el comienzo de la curva'],['stroke=2,#ccc','borde: grosor y color'],['shadow=4,12,#0004','sombra: baja 4, se difumina 12'],['blur=20','desenfoca lo de atrás; `sat=1.6` además aviva sus colores']]],
+[['r=12','las cuatro esquinas; `r=20,0,20,0` va de a una, desde arriba a la izquierda'],['corner=','`round`, `squircle`, `ios`, `bevel`, `scoop` o `notch`'],['smooth=.6','suaviza el comienzo de la curva'],['stroke=2,#ccc','borde: grosor y color'],['shadow=4,12,#0004','sombra: baja 4, se difumina 12'],['shadow=inset,4,12,#0004','sombra hacia adentro'],['blur=20','desenfoca lo de atrás; `sat=1.6` además aviva sus colores']]],
 ['Formas y fotos',['Hay `circle`, `triangle`, `hexagon`, `star` y `poly`; `path` acepta trazados de SVG. Una foto se nombra con `@` y rellena cualquier forma, incluso letras.','`img` respeta las proporciones de la foto en el lado que tenga `_`.'],
 `canvas 640x200 white pad=20
 row *x* gap=18 align=center
@@ -61,6 +70,19 @@ row *x* gap=18 align=center
   star 150 gold r=6
   path "M12 21C4 14 2 10 5 6S11 5 12 8C13 5 16 3 19 6S20 14 12 21Z" 110x110 tomato`,
 [['sides=8','lados de un `poly`'],['inner=.45','qué tan hundida es una `star`'],['fit=','cómo entra la foto: `cover`, `contain`, `fill`, `none` o `down`'],['pos=.5,0','qué parte se ve, de 0 a 1'],['zoom=1.3','acerca la foto'],['clip','recorta lo de adentro con la forma del elemento'],['vb=24','en un `path`, el tamaño del dibujo original (el `viewBox`)']]],
+['Arcos: anillos y tortas',['`arc` dibuja una parte de un círculo. `from` y `to` dicen dónde empieza y dónde termina, en grados o en porcentaje, desde arriba y en el sentido del reloj.','Si solo tiene borde (`stroke`), es un anillo de progreso. Si tiene relleno, es una porción de torta, y con `inner` queda hueca. Lo que escribas adentro va centrado.'],
+`canvas 640x220 white pad=24
+row *x* gap=40 align=center justify=center
+  circle 160 stroke=18,#e3ebe8
+    arc 160 to=72% stroke=18,teal
+      text "72 %" 32 w=800
+  col 160x160
+    each "0|45|teal" "45|80|gold" "80|100|tomato"
+      arc 160 from=$1% to=$2% $3 stroke=3,white at=0,0
+  col 160x160
+    each "0|45|teal" "45|80|gold" "80|100|tomato"
+      arc 160 from=$1% to=$2% $3 inner=.6 at=0,0`,
+[['to=75%','hasta tres cuartos de vuelta; es lo mismo que `to=270`'],['from=-90 to=90','la mitad de arriba'],['inner=.6','el hueco de una porción: 60 % del radio']]],
 ['Ubicar y girar',['`at=x,y` saca un elemento del orden y lo pone donde digas, contando desde la esquina del que lo contiene. `r` y `b` cuentan desde la derecha y desde abajo; `c`, desde el centro.','`rot`, `scale` y `skew` giran, agrandan e inclinan, con todo lo que haya adentro.'],
 `canvas 640x210 #dfe9e6
 col 110x60 white center at=20,20
@@ -72,13 +94,25 @@ col 110x60 white center at=r20,b20
 col 110x60 gold center at=c-200,c30 rot=-12
   text "rot=-12" 18 mono`,
 [['origin=0,0','el punto fijo del giro, de 0 a 1; lo normal es el centro'],['scale=1.2','agranda; `scale=-1,1` refleja'],['skew=10,0','inclina'],['matrix=','la matriz de CSS, con 6 números o con 16 para dar perspectiva']]],
-['Repetir y poner nombres',['`each` dibuja lo que tiene adentro una vez por cada texto. La barra separa los datos, que se usan como `$1`, `$2` y así hasta `$9`.','`let` le pone nombre a un valor para usarlo donde quieras. Una línea que empieza con `//` es un comentario.'],
+['Repetir y poner nombres',['`each` dibuja lo que tiene adentro una vez por cada texto. La barra separa los datos, que se usan como `$1`, `$2` y así hasta `$9`.','`let` le pone nombre a un valor para usarlo donde quieras, también dentro de un texto: con `let nombre "Ana Paz"` puedes escribir `"Hola {$nombre|w=800}"`. Una línea que empieza con `//` es un comentario.'],
 `let marca #1d4b44
 canvas 640x170 white pad=20
 row *x* gap=12
   // un dato por tarjeta: nombre y valor
-  each "Rápido|4 ms" "Chico|309 KB" "Incluye|5 fuentes"
+  each "Rápido|4 ms" "Chico|321 KB" "Incluye|5 fuentes"
     col *x* $marca r=12 pad=16 justify=between
       text "$1" 18 #cfe3dd
       text "$2" 28 w=800 white`],
+['Componentes: crear tus propios elementos',['`def` le pone nombre a un grupo de elementos. Después ese nombre se usa como un elemento más, en cualquier parte del diseño, y los datos que le pasas llegan como `$1`, `$2` y así hasta `$9`.','Se diferencia de `each` en que no repite en un solo lugar: lo pones donde haga falta. Recibe datos, pero no elementos adentro. Un componente puede usar otros.'],
+`def persona
+  row gap=12 align=center
+    circle 48 $3 center
+      text "$1" 20 w=800 white
+    text "$2" 22
+canvas 640x210 white pad=24 gap=16
+persona "A|Ana Paz|teal"
+row gap=40
+  persona "L" "Luis Sosa" tomato
+  persona "M" "Mora Gil" royalblue`,
+[['persona "A|Ana"','los datos separados con barras'],['persona "A" "Ana"','lo mismo, con cada dato entre comillas']]],
 ];

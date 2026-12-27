@@ -1,0 +1,19 @@
+// Texto con fondo, tachado, subrayado y cortado con puntos suspensivos.
+let producto "Termo de acero"
+let rojo #d7263d
+def ficha
+  col *x* white r=18 pad=24 gap=10
+    text "{$1|bg=$2 white w=800}" 16 ls=1
+    text "$3" 25 w=800 #1c1a17 lines=1 ls=-.4
+    text "$4" 18 #6d655a lh=1.4 lines=2
+    spacer
+    text "{$ $5|strike #756d62} {$ $6|w=800 30 $rojo}" 19
+canvas 1200x600 #ffd84d pad=60 gap=34
+row align=end justify=between
+  text "Semana del {mate|bg=#1c1a17 #ffd84d}" 82 w=800 #1c1a17 ls=-2
+  text "Hasta el {domingo 31|underline w=800}" 26 #1c1a17
+text "Llevando el {$producto|w=800}, el envío va {sin cargo|bg=white w=800} a todo el país." 30 #1c1a17
+row *x* gap=20
+  ficha "NUEVO|#14746f|$producto|Un litro. Mantiene el agua caliente durante 24 horas y trae pico cebador, manija plegable y tapón de repuesto.|48.000|36.900"
+  ficha "ÚLTIMOS 5|$rojo|Mate de calabaza forrado en cuero|Curado y listo para usar. La virola es de alpaca cincelada a mano, así que no hay dos iguales.|31.500|24.200"
+  ficha "2 × 1|#3d348b|Yerba con palo|Estacionada 24 meses.|9.800|4.900"

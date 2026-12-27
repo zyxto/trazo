@@ -2,8 +2,8 @@
 
 Prototipo de motor de diseño 2D para agentes de IA. Un solo núcleo en C sin dependencias (`src/engine.c`, `src/kern.c`, `src/shape.c` y `src/img.c`) que compila a:
 
-- `out/trazo`: binario estático para Linux x86-64, 309 KB. Los bucles calientes (`kern.c`) van en dos versiones, SSE2 y AVX2, y se elige una al arrancar; todo lo demás va una sola vez. `build.sh` falla si pasa de 524.288 bytes.
-- `out/trazo.wasm`: el mismo motor para navegador o servidor, 287 KB, sin JavaScript de apoyo.
+- `out/trazo`: binario estático para Linux x86-64, 321 KB. Los bucles calientes (`kern.c`) van en dos versiones, SSE2 y AVX2, y se elige una al arrancar; todo lo demás va una sola vez. `build.sh` falla si pasa de 524.288 bytes.
+- `out/trazo.wasm`: el mismo motor para navegador o servidor, 296 KB, sin JavaScript de apoyo.
 
 Las tipografías van adentro, empaquetadas (Inter 400/600/800, JetBrains Mono e Instrument Serif, licencia SIL OFL): letras latinas de toda Europa y del vietnamita, flechas, `✓ ✗ ★ ●`, signos matemáticos y monedas; la monoespaciada trae además líneas para tablas. Para lo demás, cada quien agrega las fuentes que necesite (ver «Fuentes propias»).
 
@@ -60,13 +60,35 @@ Entiende también los nombres de CSS y de otros lenguajes (`border-radius`, `fon
 
 ## Texto con estilos
 
-`text "Precio {gratis|w=800 #e4002b} para siempre" 32`: lo que va entre llaves, después de la barra, cambia solo esa parte. Acepta tamaño, color, degradado o foto, `w=`, `ls=`, `font=`, `mono` y `serif`, y se pueden anidar.
+`text "Precio {gratis|w=800 #e4002b} para siempre" 32`: lo que va entre llaves, después de la barra, cambia solo esa parte. Acepta tamaño, color, degradado o foto, `w=`, `ls=`, `font=`, `bg=`, `mono`, `serif`, `underline` y `strike`, y se pueden anidar.
 
+- **Fondo, subrayado y tachado:** `bg=#ffe14a`, `underline` y `strike`, para una parte o para el texto entero. El fondo se dibuja detrás de todas las letras y cuenta para el aviso de contraste.
+- **Cortar:** `lines=2` deja dos líneas y termina en «…». `fit=2`, en cambio, achica la letra. Con `-b`, el informe marca `cut` en los textos cortados.
 - **Líneas:** el texto se parte como uno solo, y cada línea crece según su letra más grande. `fit=` achica todo en proporción.
 - **Llaves comunes:** `{"a": 1}` se dibuja tal cual, porque no tiene barra. Para escribir `{a|b}` va `\{a|b}`.
 - **En `each`:** las barras dentro de las llaves no separan campos.
 - **Un degradado** se extiende por toda la caja del texto, no solo por la parte pintada.
 - **Emoji:** tipografías COLR versión 0, dibujadas como contornos, así que salen nítidas a cualquier tamaño o giro. No sirven las de mapas de bits (CBDT, sbix) ni COLR versión 1. Con opacidad, cada capa del emoji se vuelve transparente por separado.
+
+## Nombres y componentes
+
+`let nombre "Ana Paz"` guarda un valor y `$nombre` lo usa en cualquier parte, también dentro de un texto (`"Hola {$nombre|w=800}"`): ahí las comillas del valor no cuentan.
+
+`def` arma un elemento propio:
+
+```
+def ficha
+  col *x_ white r=16 pad=20
+    text "$1" 18
+    text "$2" 30 w=800
+row gap=16
+  ficha "Rápido|2 ms"
+  ficha "Chico" "318 KB"
+```
+
+- Los datos llegan como `$1` a `$9`, separados con barras o cada uno entre comillas.
+- Se puede definir antes o después de usarlo, y un componente puede usar otros. No recibe elementos adentro ni atributos sueltos: todo lo que cambia entra como dato.
+- Los errores y avisos señalan la línea de la definición.
 
 ## Por qué es rápido
 
@@ -88,6 +110,11 @@ Entiende también los nombres de CSS y de otros lenguajes (`border-radius`, `fon
 - **Composición:** `row` y `col` equivalen a flexbox (con `wrap`, pesos `2*`, `self=`); `grid` a CSS Grid (pistas en píxeles, proporcionales, por contenido o automáticas con `220+`; `span`, `cell`). Dos diferencias a propósito con CSS: `2*` es el doble exacto aunque haya relleno interno, y una caja `*` dentro de un contenedor sin alto fijo conserva la altura de su contenido. No hay mínimos ni máximos, áreas con nombre ni subgrid.
 - **Esquinas:** un radio por esquina y seis formas. `squircle`, `bevel`, `scoop` y `notch` siguen `corner-shape` de CSS. `ios` usa la construcción de suavizado que publicó Figma, al 60 %; se parece a la de Apple, pero Apple no publica su curva exacta.
 - **Vidrio:** `blur=` desenfoca lo que hay detrás de la caja (sigma en píxeles, como `backdrop-filter`) y `sat=` lo satura. Toma también lo que queda justo fuera del borde, cosa que Chromium no hace.
+
+## Arcos y sombras
+
+- **`arc`** va de `from=` a `to=`, en grados o en porcentaje (`to=75%`), desde arriba y en el sentido del reloj. Solo con `stroke=` es un anillo de progreso de puntas redondas, que queda dentro de su tamaño igual que el borde de un `circle`. Con relleno es una porción de torta, e `inner=.6` la ahueca. Lo que lleva adentro va centrado.
+- **`shadow=`** se puede repetir: la primera queda arriba, como en CSS. `shadow=inset,y,blur,color` cae hacia adentro, desde el borde interior. Antes, la última reemplazaba a las demás. El texto no lleva sombra.
 
 ## Imágenes
 
@@ -139,6 +166,9 @@ Las reglas salen de la especificación OpenType y, donde esta no define, del com
 - `bench/fuzz.c` y `bench/img_fuzz.c` con AddressSanitizer y UBSan, sobre esta versión y en las dos variantes de núcleos: 10.000 diseños alterados (4.839 llegaron a dibujarse), 6.000 cargas de tipografías y 20.000 imágenes, casi todas dañadas a propósito, sin fallos. No es una auditoría de seguridad.
 
 - Texto con estilos, colores por nombre, emoji y errores: `bench/lang_test.sh` revisa los informes y que los diseños equivalentes den el mismo PNG. Contra la versión anterior, 2.400 diseños al azar sin nada de lo nuevo: los mismos 1.365 dibujados, con el mismo PNG. `fuzz.c`, con sanitizers, 13.200 diseños alterados, sin fallos. También 250 carpetas de fuentes dañadas a propósito.
+
+- Arcos y sombras: `bench/deco_chrome.mjs`, contra Chromium en 900 casos al azar (anillos, porciones, y hasta cuatro sombras por caja, hacia afuera y hacia adentro). Diferencia media de 0,02 a 0,37 niveles sobre 255.
+- Componentes, fondos, cortes, arcos y sombras: contra la versión anterior, 1.600 diseños al azar sin nada de lo nuevo, los 1.404 que se dibujan con el mismo PNG y el mismo informe. Con lo nuevo, 1.200 diseños iguales en SSE2 y AVX2, 312 iguales en WASM, y 3.000 alterados en `fuzz.c`, con sanitizers, sin fallos.
 
 `bench/check.sh` compila las pruebas (`fuzz`, `img_fuzz` y la biblioteca que usa `img_test.py`). Los scripts `bench/*.mjs` usan las rutas de la máquina donde se midió. `bench/kernel.c` es de la versión anterior, con AVX-512.
 
