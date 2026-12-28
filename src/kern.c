@@ -102,7 +102,7 @@ K_ void k_rad(u32*d,const u32*l,int a,float cx,float rx,float dy,int n){
 K_ void k_proj(u32*d,const u32*l,const float*c,int n,int rad){
   for(int i=0;i<n;i+=VPX){vf x=ramp()+(float)i,w=1/(c[4]+c[5]*x),u=(c[0]+c[1]*x)*w;if(rad){vf v=(c[2]+c[3]*x)*w;u=vsqrt(u*u+v*v)*1023.f;}lookup(d+i,l,u);}}
 INL vf verf(vf x){vi sg=(vi)x&(vi)((vw){0}+0x80000000u);vf a=(vf)((vi)x^sg);vf d=1+(0.278393f+(0.230389f+(0.000972f+0.078108f*a)*a)*a)*a;d*=d;vf r=1-1/(d*d);return (vf)((vi)r|sg);}
-K_ void k_shadow(float*d,float p,float cw,float k,float w,int n){vf p0=ramp()+p;for(int x=0;x<n;x+=VPX){vf px=p0+(float)x;*(vfu*)(d+x)+=w*(verf((px+cw)*k)-verf((px-cw)*k));}}
+K_ void k_shadow(float*d,float*c,float p,float cw,float k,float w,int n){vf p0=ramp()+p;if(k)for(int x=0;x<n;x+=VPX){vf px=p0+(float)x;*(vfu*)(c+x)=verf((px+cw)*k)-verf((px-cw)*k);}for(int x=0;x<n;x+=VPX)*(vfu*)(d+x)+=w**(vfu*)(c+x);}
 // Every output is one running sum in a fixed order (centre, then pairs outwards), so any width gives the same floats
 INL void conv(float*o,const float*const*u,const float*const*z,const float*c,const float*k,int R,int n){
   int x=0;for(;x+VPX<=n;x+=VPX){vf s=*(const vfu*)(c+x)*k[0];for(int i=1;i<=R;i++)s+=(*(const vfu*)(u[i]+x)+*(const vfu*)(z[i]+x))*k[i];*(vfu*)(o+x)=s;}
@@ -230,48 +230,50 @@ K_ u32 k_crc(const u8*p,u32 n,u32 c){c=~c;
     u8 t[16];_mm_storeu_si128((void*)t,x);c=0;for(int i=0;i<16;i++)c=Z.crct[0][(c^t[i])&255]^c>>8;}
   #endif
   while(n>=8){u32 a,b;cpy(&a,p,4);cpy(&b,p+4,4);a^=c;c=Z.crct[7][a&255]^Z.crct[6][a>>8&255]^Z.crct[5][a>>16&255]^Z.crct[4][a>>24]^Z.crct[3][b&255]^Z.crct[2][b>>8&255]^Z.crct[1][b>>16&255]^Z.crct[0][b>>24];p+=8;n-=8;}while(n--)c=Z.crct[0][(c^*p++)&255]^c>>8;return ~c;}
-INL void put(u32 v,int n){Z.bb|=(u64)v<<Z.bn;Z.bn+=n;if(Z.bn>=32){u32 w=(u32)Z.bb;cpy(Z.op,&w,4);Z.op+=4;Z.bb>>=32;Z.bn-=32;}}
-#define DSYM(d) ((d)<3?(d)-1:({int g_=31-__builtin_clz((d)-1);2*g_+(int)(((d)-1)>>(g_-1)&1);}))
-K_ void k_flush(int last){tz_head(last);
-  u64 B=Z.bb;int N=Z.bn;u8*o=Z.op;
-  #define FL {cpy(o,&B,8);o+=N>>3;B>>=N&~7;N&=7;}
-  #define AD(v,n) {B|=(u64)(v)<<N;N+=(n);}
-  FL
-  u32 le[256],me[259],de[30];for(int i=0;i<256;i++)le[i]=Z.lc[i]|(u32)Z.ll[i]<<16; // code | bits<<16
+#define DSYM(d) ((d)<2?(d):({int g_=31-__builtin_clz(d);2*g_+(int)((d)>>(g_-1)&1);})) // d: distance - 1
+K_ void k_flush(int last){
+  for(int i=0;i<Z.nlit;i++)Z.lf[Z.lit[i]]++;
+  for(int i=0;i<Z.nseq;i++){u32 m=Z.seq[i].m;if(m){Z.lf[257+Z.lsym[m>>16]]++;u32 d=(m&0xffff)-1;Z.df[DSYM(d)]++;}}
+  tz_head(last);u64 B=Z.bb;int N=Z.bn;u8*o=Z.op;
+  #define OUT(x,n) {B|=(u64)(x)<<N;N+=(n);cpy(o,&B,8);o+=N>>3;B>>=N&~7;N&=7;}
+  OUT(0,0)u32 le[257],me[259],de[30];for(int i=0;i<256;i++)le[i]=Z.lc[i]|(u32)Z.ll[i]<<16;le[256]=me[0]=0; // code | bits<<16
   for(int l=3;l<259;l++){int s=Z.lsym[l],c=Z.ll[257+s];me[l]=Z.lc[257+s]|(u32)(l-Z.lbase[s])<<c|(u32)(c+Z.lext[s])<<24;} // code and extra bits joined
   for(int i=0;i<30;i++)de[i]=Z.dc[i]|(u32)Z.dl[i]<<16;
-  const u32*t=Z.tok,*e=t+Z.ntok;Z.tok[Z.ntok]=1u<<31;
-  while(t<e){u32 v=*t++;if((i32)v>=0){u32 c=le[v];AD(c&0xffff,c>>16)
-      if((i32)(v=*t)>=0){t++;c=le[v];AD(c&0xffff,c>>16)if((i32)(v=*t)>=0){t++;c=le[v];AD(c&0xffff,c>>16)}}FL}
-    else{u32 c=me[v>>16&511],d=v&0xffff;AD(c&0xffffff,c>>24)int g=d<3?0:30-__builtin_clz(d-1);c=de[DSYM(d)];AD(c&0xffff,c>>16)AD((d-1)&((1u<<g)-1),g)FL}}
-  Z.bb=B;Z.bn=N;Z.op=o;put(Z.lc[256],Z.ll[256]);Z.ntok=0;zero(Z.lf,sizeof Z.lf);zero(Z.df,sizeof Z.df);
+  // Each piece is put together apart and then added in one go, so that the processor can prepare several at once
+  const u8*p=Z.lit;for(int i=0;i<Z.nseq;i++){int n=Z.seq[i].n;u32 m=Z.seq[i].m;
+    #define TWO(p,q) u32 a=le[p],b=le[q];int k=a>>16,j=k+(b>>16);u64 x=(a&0xffff)|(u64)(b&0xffff)<<k;
+    for(;n>=3;n-=3,p+=3){TWO(p[0],p[1])u32 c=le[p[2]];x|=(u64)(c&0xffff)<<j;OUT(x,j+(c>>16))}
+    TWO(n>0?p[0]:256,n>1?p[1]:256)u32 c=me[m>>16];p+=n;x|=(u64)(c&0xffffff)<<j;OUT(x,j+(c>>24))
+    if(m){u32 d=(m&0xffff)-1,q=de[DSYM(d)];int g=d<2?0:30-__builtin_clz(d);x=(q&0xffff)|(u64)(d&((1u<<g)-1))<<(q>>16);OUT(x,(q>>16)+g)}}
+  OUT(Z.lc[256],Z.ll[256])Z.op=o;Z.bb=B;Z.bn=N;Z.nseq=Z.nlit=0;zero(Z.lf,sizeof Z.lf);zero(Z.df,sizeof Z.df);
 }
-INL int same(const u8*p,const u8*q,int mx){int l=0;
+INL u32 differ(const u8*p,const u8*q){ // one bit for each byte that is not the same
+  vb a=*(const vbu*)p,b=*(const vbu*)q;
   #if VL==32
-  for(;l+32<=mx;l+=32){u32 m=~(u32)_mm256_movemask_epi8(_mm256_cmpeq_epi8(_mm256_loadu_si256((const void*)(p+l)),_mm256_loadu_si256((const void*)(q+l))));if(m)return l+__builtin_ctz(m);}
+  return ~(u32)_mm256_movemask_epi8((__m256i)(a==b));
+  #elif defined(__wasm__)
+  return 0xffff^wasm_i8x16_bitmask((v128_t)(a==b));
+  #else
+  return 0xffff^_mm_movemask_epi8((__m128i)(a==b));
   #endif
-  while(l+8<=mx){u64 a,b;cpy(&a,p+l,8);cpy(&b,q+l,8);if(a!=b)return l+(__builtin_ctzll(a^b)>>3);l+=8;}while(l<mx&&p[l]==q[l])l++;return l;}
-INL const u8*zend(const u8*q,const u8*e){for(;;){if(e-q<8){while(q<e&&!*q)q++;return q;}u64 v;cpy(&v,q,8);if(v)return q+(__builtin_ctzll(v)>>3);q+=8;
-    while(e-q>=VL){vb x=(vb)*(const vbu*)q;if(__builtin_reduce_or((vw)x))break;q+=VL;}}}
-// LZ over n filtered bytes at p; 32 KB of history sits just before. hint = distance at which the
-// rasteriser says this row repeats an earlier one (0 = unknown), so no search is needed there.
+}
+INL u64 L8(const u8*p){u64 v;cpy(&v,p,8);return v;}
+#define HASH(v) (u32)((v)*0x9E3779B185EBCA87ull>>(64-HB))
+// LZ over n filtered bytes at p; 32 KB of history sits just before. hint = distance at which the rasteriser says this row
+// repeats an earlier one (0 = unknown): it is tried first. Only 8 equal bytes count as a match: shorter ones take longer to write than they save.
 K_ void k_squeeze(u8*p,int n,u32 hint){
-  u8*e=p+n,*base=p;int miss=0;u32 apos=Z.apos;if(hint>32767||hint>apos)hint=0;
-  u32*const T=Z.tok,*const full=T+TOKS-600,*restrict lf=Z.lf,*restrict ht=Z.ht;u32*restrict t=T+Z.ntok;
-  #define ROOM if(t>full){Z.ntok=(int)(t-T);k_flush(0);t=T;}
-  #define LIT(c) {u32 c_=(c);*t++=c_;lf[c_]++;}
-  #define MATCH(l,d) {*t++=1u<<31|(u32)(l)<<16|(d);lf[257+Z.lsym[l]]++;Z.df[DSYM(d)]++;}
-  while(p<e){ROOM
-    if(e-p<8){LIT(*p++)continue;}u32 v;cpy(&v,p,4);
-    long z=0;if(!v)z=zend(p+4,e)-p;
-    if(hint&&z<96){u32 w;cpy(&w,p-hint,4);if(w==v){int l=same(p,p-hint,MIN(258,(int)(e-p)));if(l>=24&&l>z){MATCH(l,hint)p+=l;continue;}}}
-    if(z){if(p[-1]||apos+(p-base)==0){LIT(0)p++;z--;}p+=z;
-      while(z>=3){ROOM int k=z>258?258:z;MATCH(k,1)z-=k;}while(z-->0)LIT(0)continue;}
-    u32 pos=apos+(p-base)+1,h=v*2654435761u>>(32-HB),c=ht[h];ht[h]=pos;u32 d=pos-c;
-    if(c&&d<=32767){u8*q=p-d;u32 w;cpy(&w,q,4);if(w==v){int l=same(p,q,MIN(258,(int)(e-p)));MATCH(l,d)
-        for(int k=1;k<l&&p+k+4<e;k+=l>32?16:3){miss=0;u32 u;cpy(&u,p+k,4);ht[u*2654435761u>>(32-HB)]=pos+k;}p+=l;continue;}}
-    if(++miss>12&&e-p>9){LIT(p[0])LIT(p[1])LIT(p[2])p+=3;}else LIT(*p++)}
-  Z.ntok=(int)(t-T);
+  u8*const e=p+n,*const lim=e-8,*an=p;u32 bias=Z.apos+65536-(u32)(size_t)p,rep=hint&&hint<32768&&hint<=Z.apos?hint:1;u32*const ht=Z.ht; // places start past the window: an empty one is always too far
+  #define PUSH(w) {long k_=p-an;for(long i_=0;i_<k_;i_+=VL)*(vbu*)(Z.lit+Z.nlit+i_)=*(const vbu*)(an+i_);Z.nlit+=k_;Z.seq[Z.nseq].n=k_;Z.seq[Z.nseq++].m=(w);an=p;}
+  #define ROOM if(Z.nseq>SEQS||Z.nlit>LITS-4400)k_flush(0);
+  #define SEEN(s) {const u8*s_=(s);ht[HASH(L8(s_))]=(u32)(size_t)s_+bias;}
+  while(p<lim){
+    u64 v=L8(p);u32 at=(u32)(size_t)p+bias,h=HASH(v),d=at-ht[h];ht[h]=at;const u8*q=p-(d&32767);
+    if(__builtin_expect((v!=0)&((L8(q)!=v)|(d>32767))&(L8(p-rep)!=v),1)){p+=1+((p-an)>>4);if(p-an>4000){p=MIN(p,e);ROOM PUSH(0)}continue;}
+    long l=0,mx;if(v){if(L8(p-rep)==v)d=rep;mx=MIN(e-p,258);}else{d=1;p+=p[-1]!=0;mx=e-p;} // zeros: the byte before, as far as they go
+    for(q=p-d;l<mx;l+=VL){u32 m=differ(p+l,q+l);if(m){l+=__builtin_ctz(m);break;}}l=MIN(l,mx);if(v&&l>64&&!hint)rep=d;
+    const u8*s=p+1;while(l>=3){int k=MIN(l,258);ROOM PUSH((u32)k<<16|d)p+=k;an=p;l-=k;}
+    if(p<lim){SEEN(s)SEEN(p-2)}}
+  p=e;if(p>an){ROOM PUSH(0)}
 }
 // Adler-32: a += sum, b += weighted sum, whole vectors at a time; exact integers, reduced at the end of each piece
 K_ void k_adler(const u8*p,int n){u64 a=Z.ad_a,b=Z.ad_b;

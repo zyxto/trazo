@@ -2,8 +2,8 @@
 
 Prototipo de motor de diseño 2D para agentes de IA. Un solo núcleo en C sin dependencias (`src/engine.c`, `src/kern.c`, `src/shape.c` y `src/img.c`) que compila a:
 
-- `out/trazo`: binario estático para Linux x86-64, 321 KB. Los bucles calientes (`kern.c`) van en dos versiones, SSE2 y AVX2, y se elige una al arrancar; todo lo demás va una sola vez. `build.sh` falla si pasa de 524.288 bytes.
-- `out/trazo.wasm`: el mismo motor para navegador o servidor, 296 KB, sin JavaScript de apoyo.
+- `out/trazo`: binario estático para Linux x86-64, 226 KB. Los bucles calientes (`kern.c`) van en dos versiones, SSE2 y AVX2, y se elige una al arrancar; todo lo demás va una sola vez. `build.sh` falla si pasa de 524.288 bytes.
+- `out/trazo.wasm`: el mismo motor para navegador o servidor, 290 KB, sin JavaScript de apoyo.
 
 Las tipografías van adentro, empaquetadas (Inter 400/600/800, JetBrains Mono e Instrument Serif, licencia SIL OFL): letras latinas de toda Europa y del vietnamita, flechas, `✓ ✗ ★ ●`, signos matemáticos y monedas; la monoespaciada trae además líneas para tablas. Para lo demás, cada quien agrega las fuentes que necesite (ver «Fuentes propias»).
 
@@ -89,7 +89,7 @@ def ficha
     text "$2" 30 w=800
 row gap=16
   ficha "Rápido|2 ms"
-  ficha "Chico" "318 KB"
+  ficha "Chico" "226 KB"
 ```
 
 - Los datos llegan como `$1` a `$9`, separados con barras o cada uno entre comillas.
@@ -101,19 +101,23 @@ row gap=16
 1. Bandas de 8 filas: se dibujan, se filtran y se comprimen mientras siguen en caché. No hay imagen completa en memoria al generar un PNG.
 2. Una fila igual a la de arriba no se dibuja: se copia, y en el PNG se escribe como ceros.
 3. Un degradado lineal es una sola tira de color; cada fila es la misma tira corrida.
-4. El rasterizador le pasa al compresor la distancia exacta a la que se repite cada fila, así no tiene que buscarla.
-5. Las sombras se calculan con fórmula, sin desenfocar una imagen. Las esquinas cuestan según su borde, no según su radio.
+4. El rasterizador le pasa al compresor la distancia exacta a la que se repite cada fila, así no tiene que buscarla. El compresor solo acepta repeticiones de 8 bytes o más: las cortas tardan más en escribirse que lo que ahorran, y sin ellas el archivo sale más chico.
+5. Las sombras se calculan con fórmula, sin desenfocar una imagen, y las cajas iguales comparten la suya. Las esquinas cuestan según su borde, no según su radio.
 
 6. Solo lo que se repite por píxel está vectorizado a mano. El resto se compila para ocupar poco: que ocupe menos también lo hace entrar mejor en caché.
 
 ## Por qué pesa poco
 
-- El motor existe una sola vez. Las dos versiones de los núcleos suman unos 34 KB.
-- Las cinco tipografías ocupan 88 KB en lugar de 265. Inter 800 se guarda como diferencia con Inter 400, e Inter 600 como diferencia con el punto intermedio entre las dos. Se desempaquetan la primera vez que un texto las usa, con el mismo `inflate` del lector PNG (entre 0,1 y 0,4 ms cada una). `fonts/build.py` las arma desde las originales y `fonts/pack.py` las empaqueta.
+- El motor existe una sola vez. Las dos versiones de los núcleos suman unos 32 KB antes de empaquetar.
+- El ejecutable se desempaqueta solo al arrancar. En el archivo quedan sin comprimir nada más que el arranque, el desempaquetador (2 KB) y las tipografías; el resto pasa de 231 a 132 KB. Cuesta unos 0,6 ms por proceso. Con `PACK=0 ./build.sh` sale sin empaquetar (324 KB, arranca antes): conviene para pasarle un depurador, para miles de diseños mínimos con un proceso cada uno, o en sistemas que no dejan que un programa escriba su propio código (SELinux estricto, `MemoryDenyWriteExecute` de systemd). Algunos antivirus desconfían de los ejecutables empaquetados.
+- El formato es propio (`src/pack.c` escribe, `src/unpack.c` lee): LZ77 con los literales en cuatro flujos Huffman que se leen a la vez, y las repeticiones y distancias en otros dos. Comprime un poco más que Deflate y se abre unas tres veces más rápido. Las llamadas se guardan con la dirección de destino, que se repite, en lugar de la distancia.
+- Las cinco tipografías ocupan 90 KB en lugar de 265. Inter 800 se guarda como diferencia con Inter 400, e Inter 600 como diferencia con el punto intermedio entre las dos. Se desempaquetan la primera vez que un texto las usa, con ese mismo código (entre 0,05 y 0,2 ms cada una). `out/pack c NOMBRE datos salida.c` empaqueta un archivo como los de `src/fonts.c`.
+- Las funciones que casi no pesan en el tiempo se compilan solo para ocupar poco (`LEAN`, `SMALL`); para saber cuáles, se midió.
 
 ## Composición, esquinas y vidrio
 
-- **Composición:** `row` y `col` equivalen a flexbox (con `wrap`, pesos `2*`, `self=`); `grid` a CSS Grid (pistas en píxeles, proporcionales, por contenido o automáticas con `220+`; `span`, `cell`). Dos diferencias a propósito con CSS: `2*` es el doble exacto aunque haya relleno interno, y una caja `*` dentro de un contenedor sin alto fijo conserva la altura de su contenido. No hay mínimos ni máximos, áreas con nombre ni subgrid.
+- **Composición:** `row` y `col` equivalen a flexbox (con `wrap`, pesos `2*`, `self=`); `grid` a CSS Grid (pistas en píxeles, proporcionales, por contenido o automáticas con `220+`; `span`, `cell`). Dos diferencias a propósito con CSS: `2*` es el doble exacto aunque haya relleno interno, y una caja `*` dentro de un contenedor sin alto fijo conserva la altura de su contenido. No hay áreas con nombre ni subgrid.
+- **Tamaños que se adaptan:** `_` mide lo que mida el contenido (el «Hug» de Figma) y `*` ocupa lo que quede («Fill»). `minw=`, `maxw=`, `minh=` y `maxh=` les ponen límites en píxeles, con las reglas de CSS: si se contradicen gana el mínimo, y cuando un `*` llega a su tope lo que sobra se reparte entre los demás. Un `*` con tope se alinea como diga `align=`, igual que `width:100%; max-width` en CSS. `ejemplos/inmobiliaria.tz` lo usa en la tarjeta del precio.
 - **Esquinas:** un radio por esquina y seis formas. `squircle`, `bevel`, `scoop` y `notch` siguen `corner-shape` de CSS. `ios` usa la construcción de suavizado que publicó Figma, al 60 %; se parece a la de Apple, pero Apple no publica su curva exacta.
 - **Vidrio:** `blur=` desenfoca lo que hay detrás de la caja (sigma en píxeles, como `backdrop-filter`) y `sat=` lo satura. Toma también lo que queda justo fuera del borde, cosa que Chromium no hace.
 
@@ -158,7 +162,7 @@ Las reglas salen de la especificación OpenType y, donde esta no define, del com
 
 ## Qué se comprobó
 
-- Composición: `bench/layout_test.mjs` compara cada caja con Chromium en composiciones al azar. De 11.525 que entran en su lugar, 1 distinta. Cuando el contenido desborda mucho hay más diferencias (entre 4 % y 17 % de las que desbordan, según el anidado).
+- Composición: `bench/layout_test.mjs` compara cada caja con Chromium en composiciones al azar. De 2.827 que entran en su lugar, 3 distintas; con mínimos y máximos (`LIM=1`), 4 de 6.006. Son grillas con `span`. Cuando el contenido desborda hay más diferencias (entre 0,2 % y 14 % de las que desbordan, según el anidado). Las cifras anteriores de este punto eran con un sorteo que repetía casos; estas ya no.
 - Esquinas y desenfoque, contra Chromium: rellenos de esquina sin diferencias visibles; desenfoque con diferencia media de 0,4 a 1,5 niveles sobre 255 lejos del borde.
 
 - Texto: `bench/shape_test.c` compara glifos, avances y posiciones con HarfBuzz. 720.000 textos al azar en 36 archivos de tipografía, cero diferencias. Tarda en promedio 1,8 veces lo que HarfBuzz, y 5,4 en el peor caso (Gulzar).

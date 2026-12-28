@@ -12,7 +12,7 @@ error L5 unknown element "txt", did you mean text?
 error L5 bad size "200px" (like 200x90, *x_ or 50%x40)
 error L6 bad path data
 '
-rep "each says it once" 'canvas 90x90\neach "1" "2" "3"\n  col foo=9\n' 'error L3 unknown key "foo" (pad gap r cols rows span cell self corner fit pos vb align justify fill stroke shadow at font rot scale skew matrix origin w sides bg from to lines smooth blur sat op lh ls zoom inner)\n'
+rep "each says it once" 'canvas 90x90\neach "1" "2" "3"\n  col foo=9\n' 'error L3 unknown key "foo" (pad gap r cols rows span cell self corner fit pos vb align justify fill stroke shadow at font rot scale skew matrix origin w sides bg from to lines smooth blur sat op lh ls zoom inner minw maxw minh maxh)\n'
 rep "names" 'canvas 90x90\nlet brand #f00\ncol $brnd\n' 'error L3 no such name "$brnd", did you mean $brand?\n'
 rep "inside braces" 'text "{a|pad=3} {b|bolt}" 20' 'error L1 only for a whole element: "pad=3" (inside {} use a size, a colour, w= ls= font= bg= mono serif underline strike; a plain brace is \\{)\nerror L1 unknown word "bolt", did you mean w=800?\n'
 rep "missing letters" 'canvas 400x90 white\ntext "a 字 b" 20 black\n' 'warn L2 missing-glyph 字 "a 字 b"\nok 400x90 1 nodes 1 warnings\n'
@@ -81,6 +81,24 @@ L5 text 0,100 100x25 cut
 L6 text 0,125 400x50 2ln cut
 ' -b
 same "lines with room to spare" 'text "Hola mundo" 40 lines=2' 'text "Hola mundo" 40'
+rep "limits" 'canvas 800x600 white gap=10 align=start\nrow minw=200 maxw=400\n  text "corto" 30\nrow minw=200 maxw=400\n  text "un texto mucho mas largo que cuatrocientos" 30 fit=1\nrow 760x40 gap=10\n  col *x* maxw=100\n  col *x*\n  col *x* minw=400\ncol 100x200\n  col *x* maxh=30\n  col *x*\ncol 90x90 maxw=50 minw=70 minh=95\n' 'ok 800x600 12 nodes 0 warnings
+L2 row 0,0 200x38
+L3 text 0,0 75x38
+L4 row 0,48 400x23
+L5 text 0,48 400x23
+L6 row 0,80 760x40
+L7 col 0,80 100x40
+L8 col 110,80 240x40
+L9 col 360,80 400x40
+L10 col 0,130 100x200
+L11 col 0,130 100x30
+L12 col 0,160 100x170
+L13 col 0,340 70x95
+' -b
+rep "limits by other names" 'canvas 90x90\ncol min-width=30 maxHeight=9 hug\n' 'error L2 unknown key "min-width", did you mean minw=200?
+error L2 unknown key "maxHeight", did you mean maxh=300?
+error L2 unknown word "hug", did you mean _x_?
+'
 same "an arc in parts of a hundred" 'arc 150 from=10% to=75% gold inner=.5' 'arc 150 from=36 to=270 gold inner=.5'
 same "an arc over the top" 'arc 150 from=300 to=60 stroke=9,teal' 'arc 150 from=-60 to=60 stroke=9,teal'
 same "shadows: the first one on top" 'col 90x90 at=30,30 shadow=9,0,red shadow=20,8,blue white' 'col 90x90 at=30,30 shadow=20,8,blue
@@ -90,5 +108,5 @@ if [ -f $E ]; then rep "emoji" 'canvas 400x90 white\ntext "🚀 👩‍💻 ❤�
 if [ -f $E ] && [ -f $C ]; then printf 'canvas 300x90 white\ntext "رقم 2027" 40 font=cairo\n' >$T/a.tz; out/trazo -q -f $C $T/a.tz $T/1.png; out/trazo -q -f $E -f $C $T/a.tz $T/2.png; out/trazo -q -f fonts/extra $T/a.tz $T/3.png
   cmp -s $T/1.png $T/2.png && cmp -s $T/1.png $T/3.png || { bad=$((bad+1)); echo "FAIL an emoji font or a folder changes other text"; }; fi
 printf 'text "x" 20 font=nope' >$T/a.tz; out/trazo -f src $T/a.tz >$T/got; grep -q 'font not loaded "nope"' $T/got || { bad=$((bad+1)); echo "FAIL unknown font"; }
-for d in og anillos oferta relieve; do for i in sse2 avx2; do out/trazo --isa $i -q ejemplos/$d.tz $T/$i.png; done; cmp -s $T/sse2.png $T/avx2.png || { bad=$((bad+1)); echo "FAIL sse2 and avx2 differ in $d"; }; done
+for d in og anillos oferta relieve inmobiliaria; do for i in sse2 avx2; do out/trazo --isa $i -q -i fotos ejemplos/$d.tz $T/$i.png; done; cmp -s $T/sse2.png $T/avx2.png || { bad=$((bad+1)); echo "FAIL sse2 and avx2 differ in $d"; }; done
 [ $bad = 0 ] && echo "lang_test: all good" || { echo "lang_test: $bad failed"; exit 1; }

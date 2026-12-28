@@ -1,7 +1,7 @@
 // Random nested layouts (row, wrap, col, grid) laid out by Trazo (wasm) and by Chromium; compares every box.
-// usage: CH=path/to/chrome node layout_test.mjs N SEED [depth]
+// usage: CH=path/to/chrome node layout_test.mjs N SEED [depth]     LIM=1 adds minw= maxw= minh= maxh=
 import fs from 'fs';import {chromium} from 'playwright-core';
-const N=+process.argv[2]||2000,depth=+process.argv[4]||3;let sd=+process.argv[3]||1;const R=n=>{sd=(sd*1103515245+12345)&0x7fffffff;return (sd>>8)%n},P=(...a)=>a[R(a.length)];
+const N=+process.argv[2]||2000,depth=+process.argv[4]||3;let sd=+process.argv[3]||1;const R=n=>{sd=(sd+0x6d2b79f5)|0;let t=Math.imul(sd^sd>>>15,1|sd);t=t+Math.imul(t^t>>>7,61|t)^t;return ((t^t>>>14)>>>0)%n},P=(...a)=>a[R(a.length)];
 const e=(await WebAssembly.instantiate(fs.readFileSync(process.env.WASM||'/home/claude/trazo/out/trazo.wasm'),{})).instance.exports;
 const AL={start:'flex-start',center:'center',end:'flex-end',stretch:'stretch',between:'space-between'};
 function gen(d,par){ // -> [trazo lines, html]
@@ -13,9 +13,11 @@ function gen(d,par){ // -> [trazo lines, html]
   else if(par=='col'){S.push(h=='n'?`flex:none;height:${nh}px`:h=='f'?'flex:1 1 0':'flex:none');if(w=='n')S.push(`width:${nw}px`)}
   else{if(w=='n')S.push(`width:${nw}px`);if(h=='n')S.push(`height:${nh}px`)}
   if(R(5)==0&&!(fw&&par=='col')&&h!='f'){const a=P('start','center','end','stretch');A.push('self='+a);S.push('align-self:'+AL[a])}
-  if(fw&&par=='col')S.push('align-self:stretch');if(fw&&par=='grid')S.push('justify-self:stretch');if(h=='f'&&par!='col')S.push('align-self:stretch');
+  const Q=process.env.LIM;if(fw&&par=='col')S.push(Q?'width:100%':'align-self:stretch');if(fw&&par=='grid')S.push(Q?'width:100%':'justify-self:stretch'); // with a limit, * keeps the parent's align=
+ if(h=='f'&&par!='col'){S.push('align-self:stretch');if(Q)A.push('self=stretch')}
   if(par=='grid')S.push('min-width:auto;min-height:auto');
   if(par=='grid'){let c=P(1,1,1,2,3),r=P(1,1,1,2);const at=R(8)==0;if(at&&c==3)c=1;const x=1+R(4-c),y=1+R(3);if(c>1||r>1){A.push(`span=${c}x${r}`)}if(at){A.push(`cell=${x},${y}`);S.push(`grid-column:${x}/span ${c};grid-row:${y}/span ${r}`)}else S.push(`grid-column:span ${c};grid-row:span ${r}`)}
+  if(Q&&R(2))for(let i=0,k=1+R(2);i<k;i++){const m=P('min','max'),z=P('w','w','h'),v=30+R(z=='w'?220:120);A.push(m+z+'='+v);S.push(`${m}-${z=='w'?'width':'height'}:${v}px`)}
   const tz=[],html=[];if(!leaf){const pad=fw||h=='f'||(h=='n'&&nh<30)||(w=='n'&&nw<30)?0:P(0,0,8,14),g=P(0,6,10),g2=P(g,12);if(pad){A.push('pad='+pad);S.push(`padding:${pad}px`)}A.push(`gap=${g},${g2}`);S.push(`gap:${g}px ${g2}px`);
     const al=P(null,null,'start','center','end','stretch'),ju=P(null,null,'start','center','end',t=='grid'?'stretch':'between');if(al){A.push('align='+al);S.push('align-items:'+AL[al])}if(ju){A.push('justify='+ju);S.push((t=='grid'?'justify-items:':'justify-content:')+AL[ju])}
     if(t=='row'&&R(2)){A.push('wrap');S.push('flex-wrap:wrap')}

@@ -17,7 +17,16 @@ row *x* gap=10
     text "2*x*" 20 mono white
   col *x90 tomato r=8 center
     text "*x90" 20 mono black`,
-[['200x90','200 píxeles de ancho y 90 de alto'],['*','ocupa el espacio que quede'],['2*','lo mismo, con el doble de parte que un `*`'],['_','mide lo que mida su contenido; es lo normal si no escribes tamaño'],['50%','la mitad del elemento que lo contiene'],['40','un solo número vale para los dos lados; en un `text`, es el tamaño de letra']]],
+[['200x90','200 píxeles de ancho y 90 de alto'],['*','ocupa el espacio que quede'],['2*','lo mismo, con el doble de parte que un `*`'],['_','mide lo que mida su contenido; es lo normal si no escribes tamaño'],['50%','la mitad del elemento que lo contiene'],['minw=200 maxw=600','ancho mínimo y máximo; `minh` y `maxh` son para el alto'],['40','un solo número vale para los dos lados; en un `text`, es el tamaño de letra']]],
+['Que se adapte a lo que lleva adentro',['Si vienes de Figma: `_` es «Hug», `*` es «Fill» y un número es «Fixed». Como `_` es lo normal, una tarjeta sin tamaño crece sola con su texto.','`minw` y `maxw` le ponen un mínimo y un máximo al ancho; `minh` y `maxh`, al alto. Si el texto puede pasarse del máximo, súmale `fit=1` para que achique la letra o `lines=1` para que se corte. Un adorno que deba seguir a la tarjeta va adentro, con `at=0,0` y tamaño `*x*`.'],
+`def precio
+  col minw=190 maxw=420 crimson r=10 pad=12,18
+    text "$1" 28 w=800 white fit=1
+canvas 640x270 white pad=20 gap=12 align=start
+precio "USD 900"
+precio "ARS 1.875.000.000"
+precio "ARS 1.875.000.000 más expensas"`,
+[['minw=190','aunque el contenido sea corto, no mide menos'],['maxw=420','aunque sea largo, no mide más'],['*x_ maxw=600','ocupa el lugar que haya, hasta 600'],['Los dos se cruzan','si el mínimo es mayor que el máximo, gana el mínimo']]],
 ['Ordenar: fila, columna y grilla',['`row` pone lo de adentro en fila, `col` en columna y `grid 3` en tres columnas parejas. `gap` es la separación entre elementos y `pad`, el margen interior.','`justify` acomoda en el sentido en que avanzan los elementos y `align`, en el otro. `center` a secas centra en los dos.'],
 `canvas 640x260 white pad=20 gap=14
 row *x60 #e3ebe8 r=8 pad=10 align=center justify=between
@@ -99,7 +108,7 @@ col 110x60 gold center at=c-200,c30 rot=-12
 canvas 640x170 white pad=20
 row *x* gap=12
   // un dato por tarjeta: nombre y valor
-  each "Rápido|4 ms" "Chico|321 KB" "Incluye|5 fuentes"
+  each "Rápido|4 ms" "Chico|226 KB" "Incluye|5 fuentes"
     col *x* $marca r=12 pad=16 justify=between
       text "$1" 18 #cfe3dd
       text "$2" 28 w=800 white`],

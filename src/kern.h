@@ -10,11 +10,13 @@ typedef int32_t i32;
 #define MIN(a,b) ((a)<(b)?(a):(b))
 #define MAX(a,b) ((a)>(b)?(a):(b))
 #define CLAMP(x,a,b) MIN(MAX(x,a),b)
-#define HB 13
-#define TOKS (1<<15)
+#define HB 12 // log2 of the places where the compressor remembers what it saw
+#define SEQS (1<<13)
+#define LITS (1<<15)
 #define NOI static __attribute__((noinline))
-// Deflate state: Up-filtered rows go in, bits come out at op
-typedef struct{u8*op;u64 bb;int bn,ntok;u32 apos,ad_a,ad_b;u32 lf[288],df[32],ht[1<<HB],tok[TOKS+4],crct[8][256];u8 lsym[259],lext[29],dext[30];u16 lbase[29],dbase[30];u8 ll[288],dl[32];u16 lc[288],dc[32];}Zip;
+#define LEAN static __attribute__((minsize)) // takes almost no time: made for size only
+// Deflate state: Up-filtered rows go in, bits come out at op. What was found waits as sequences: so many plain bytes (kept in lit), then length<<16|distance
+typedef struct{u8*op;u64 bb;int bn,nseq,nlit;u32 apos,ad_a,ad_b;u32 lf[288],df[32],ht[1<<HB],crct[8][256];struct{int n;u32 m;}seq[SEQS+64];u8 lit[LITS+64];u8 lsym[259],lext[29],dext[30];u16 lbase[29],dbase[30];u8 ll[288],dl[32];u16 lc[288],dc[32];}Zip;
 extern Zip tz_zip;
 void tz_head(int last); // writes the block header and leaves the codes in ll, lc, dl, dc
 #define KERNELS(F) \
@@ -28,7 +30,7 @@ F(void,lin,(u32*d,const u32*lut,float b,float g,int n)) /* linear gradient */ \
 F(void,rad,(u32*d,const u32*lut,int a,float cx,float rx,float dy,int n)) \
 F(void,proj,(u32*d,const u32*lut,const float*c,int n,int radial)) /* gradient through a matrix; c = u,du,v,dv,w,dw */ \
 F(void,warp,(u32*d,const u32*px,int st,int pw,int ph,const float*c,int n)) /* picture through a matrix */ \
-F(void,shadow,(float*d,float p,float cw,float k,float w,int n)) \
+F(void,shadow,(float*d,float*c,float p,float cw,float k,float w,int n)) /* one slice of a shadow; c keeps its profile, and k=0 uses the one that is there */ \
 F(void,blur,(float*b,float*tmp,float*row,const float*k,int R,int w,int h,int ch)) \
 F(void,lerp4,(float*d,const float*a,const float*b,float k,int n)) \
 F(void,backrow,(u8*d,const float*t,int gw,int s,int gx0,int x,int x1)) \

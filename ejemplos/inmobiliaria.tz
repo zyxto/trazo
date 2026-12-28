@@ -1,0 +1,42 @@
+canvas 1080x1080 #f5f5f5
+let rojo #ca1737
+// Prueba con otro precio: "ARS 1.875.000.000"
+let precio "USD 1.250.000"
+col 1080x612 at=0,0 @casa.jpg pos=.5,.7
+path "M0 0H656V468H311Z" 656x468 vb=656,468 at=424,612 #e8294c>#9d182f>#630a1b@135
+// La tarjeta mide lo que mida el precio: 473 como mínimo y 760 como máximo; si ni así entra, achica la letra
+col _x161 minw=473 maxw=760 at=0,544 pad=0,130,0,24 gap=4 justify=center
+  path "M49 0L122 68H0Z" 122x68 vb=122,68 at=r-73,0 #650b1c
+  col *x* at=0,0 skew=-35.8 origin=.5,0 r=0,0,6,0 $rojo shadow=5,14,#e7284ba0
+  text "PRECIO DE PUBLICACIÓN" 21 white ls=.7
+  text $precio 42 w=800 white fit=1
+def dato
+  row gap=8 align=center
+    circle 9 #97112a
+    text "$1" 27 #3a3a3a
+col 460x_ at=30,734 gap=22
+  text "Departamento en venta - 3 ambientes - Financiamiento" 30 w=600 #3a3a3a lh=1.18
+  grid cols=222,_ gap=9,0
+    dato "4 ambientes"
+    dato "3 dormitorios"
+    dato "Pileta"
+    dato "Quincho"
+row at=34,937 gap=38 align=center
+  path "M10 4C16 0 28-1 32 5L44 26C47 32 44 37 38 42L34 46C36 56 46 66 57 70L63 63C67 58 72 56 78 59L96 68C102 72 103 78 100 84C94 96 84 102 73 101C34 98 2 66 0 28C0 17 3 8 10 4Z" 42 vb=102 #e7284b
+  col gap=3
+    text "¿TE INTERESA ESTA PROPIEDAD?" 21 w=800 #3a0813
+    text "+5411 5555 5555" 29 w=800 #0b0b0b
+    text "person@gmail.com" 29 #1c1c1c
+// Cada parte de la casita es un trazado sobre la misma caja
+circle 180 at=819,534 #f5f5f5 center
+  col gap=5 align=center
+    col 56x40
+      path "M0 88L150 0V212H0Z" 56x40 vb=298,212 at=0,0 #0f080c
+      path "M150 0L298 88V212H266V116L200 212H150Z" 56x40 vb=298,212 at=0,0 #4f4441
+      path "M200 80L266 116L200 128Z" 56x40 vb=298,212 at=0,0 #3f7d2a
+      path "M200 128L266 116L200 212Z" 56x40 vb=298,212 at=0,0 #a5cf2e
+    text "INALTO" 31 #4f4441 lh=1
+    text "INMOBILIARIA" 12 #4f4441 ls=1.7 lh=1
+col 420x_ at=624,760 align=center
+  text "CASA EN" 50 white lh=1.1
+  text "ALQUILER" 66 w=800 white lh=1.1

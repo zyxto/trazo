@@ -28,8 +28,8 @@ typedef struct{u32 cp;u16 g,mt,cc;u8 k,fl,act,lid,lc,ln;i32 adv,dx,dy;int16_t ch
 #define SMAX 6144
 static SG sb[SMAX+64];static int sn;
 typedef struct{u64 bl;u16 lk;u8 act,manual,stage;}PL;
-typedef struct{int key,ng,np,st;u32 gs,gp;PL g[384],p[384];}Plan;
-static Plan plans[8];static int plann;
+typedef struct{int ng,np,st;u32 gs,gp;PL g[384],p[384];}Plan;
+static Plan plans[8];static int pkey[8],plann; // pkey: what each one is for
 static u32 gdc,gdm,gds;                                           // GDEF: glyph classes, mark classes, mark sets
 static struct{u32 tab,flag,mset;int pos,rtl,act,manual,ops,idx,depth;u8 lid;}C_;
 INL u32 lcomp(SG*s){return s->fl&F_LBASE?0:s->lc;}
@@ -83,7 +83,7 @@ static int nested(int n,int*mp,int end,int nrec,u32 rec){ // run the lookups a c
   C_.idx=MAX(end,0);return 1;
 }
 typedef struct{int kb,ki,kl;u32 bb,bi,bl;}Kinds;
-static int rule(int nb,u32 b,int ni,u32 in,int na,u32 a,int nr,u32 rec,Kinds*k){
+LEAN int rule(int nb,u32 b,int ni,u32 in,int na,u32 a,int nr,u32 rec,Kinds*k){
   int mp[128],end;if(!input(ni,in,k->ki,k->bi,mp,&end,0))return 0;
   int j=end-1;for(int i=0;i<na;i++){j=step(j,1,1,k->kl,k->bl,G16(a+2*i));if(j<0)return 0;}
   j=C_.idx;for(int i=0;i<nb;i++){j=step(j,-1,1,k->kb,k->bb,G16(b+2*i));if(j<0)return 0;}
@@ -151,7 +151,7 @@ static int place_(int t,u32 s){ // GPOS, one subtable at C_.idx
   return 0;
 }
 static void lflag(u32 l){C_.flag=G16(l+2);C_.mset=0;if(C_.flag&16){int n=G16(l+4);u32 i=G16(l+6+2*n);C_.mset=gds&&i<G16(gds+2)?gds+g32(gds+4+4*i):FN;}}
-static int apply(u32 l){ // first subtable that applies wins
+LEAN int apply(u32 l){ // first subtable that applies wins
   lflag(l);u32 fl=C_.flag;int t=G16(l),n=G16(l+4),ext=C_.pos?9:7;for(int i=0;i<n&&C_.ops>0;i++){C_.ops--;C_.flag=fl;u32 s=l+G16(l+6+2*i);int u=t;if(t==ext){u=G16(s+2);s+=g32(s+4);if(u==ext)continue;}if(C_.pos?place_(u,s):sub(u,s))return 1;}
   C_.flag=fl;return 0;
 }
@@ -160,7 +160,7 @@ static u64 bloom(u32 l,int pos){ // which glyph ids mod 64 can start this lookup
     int m=G16(c+2);if((work-=m+1)<0)return ~0ull;if(G16(c)==1){if(m>400)bl=~0ull;else for(int k=0;k<m;k++)bl|=1ull<<(G16(c+4+2*k)&63);}else for(int k=0;k<m&&~bl;k++){u32 a=G16(c+4+6*k),b=G16(c+6+6*k);if(b-a>=63)bl=~0ull;else for(;a<=b;a++)bl|=1ull<<(a&63);}}
   return bl?bl:1;
 }
-static void run_lookup(PL*p){
+LEAN void run_lookup(PL*p){
   u32 ll=C_.tab+G16(C_.tab+8);if(p->lk>=G16(ll))return;u32 l=ll+G16(ll+2+2*p->lk);C_.act=p->act;C_.manual=p->manual;lflag(l);u32 fl=C_.flag,ms_=C_.mset;
   int t=G16(l),n=G16(l+4);if(t==(C_.pos?9:7)&&n)t=G16(l+G16(l+6)+2);
   u64 bl=p->bl;if(!bl)bl=p->bl=bloom(l,C_.pos);
@@ -182,8 +182,8 @@ static void feats(Plan*P,u32 t,u32 ls,const char*tags,int stage,int act,int manu
     u32 ft=fl+g16(fl+2+6*f+4);int m=g16(ft+2);for(int k=0;k<m;k++){int l=g16(ft+4+2*k),j=from;while(j<*c&&v[j].lk<l)j++;if(j<*c&&v[j].lk==l){v[j].manual|=manual;continue;}if(*c>=384)break;for(int z=(*c)++;z>j;z--)v[z]=v[z-1];v[j]=(PL){0,l,act,manual,stage};}}
 }
 static Plan*plan(int fi,int sc,int rtl){
-  int key=1+(fi<<8|sc<<1|rtl);for(int i=0;i<8;i++)if(plans[i].key==key)return plans+i;
-  Plan*P=plans+(plann++&7);P->key=key;P->ng=P->np=0;P->gs=table(FD,TAG('G','S','U','B'));P->gp=table(FD,TAG('G','P','O','S'));u32 s=langsys(P->gs,sc),p=langsys(P->gp,sc);
+  int key=1+(fi<<8|sc<<1|rtl);for(int i=0;i<8;i++)if(pkey[i]==key)return plans+i;
+  int at=plann++&7;Plan*P=plans+at;pkey[at]=key;P->ng=P->np=0;P->gs=table(FD,TAG('G','S','U','B'));P->gp=table(FD,TAG('G','P','O','S'));u32 s=langsys(P->gs,sc),p=langsys(P->gp,sc);
   #define GS(t,st,a,m) feats(P,P->gs,s,t,st,a,m,0);
   GS("rvrn",0,0,0)
   if(sc==SC_ARAB){GS(rtl?"rtlastch":"ltraltrmstch",1,0,0)GS("ccmplocl",2,0,1)static const char a[7][5]={"isol","fina","fin2","fin3","medi","med2","init"};for(int i=0;i<7;i++)GS(a[i],3+i,i+1,1)
@@ -196,7 +196,7 @@ static Plan*plan(int fi,int sc,int rtl){
 FAST
 // ---------- one run: text in sb[].cp / sb[].cl, glyphs out in logical order ----------
 static int gidx(u32 c){int g=gid(c);if(!g&&c==0xa0)g=gid(' ');if(!g&&c==0x2011)g=gid(0x2010);return g;}
-static void uni(SG*s){u32 c=s->cp;int m=umark(c);s->fl=(uign(c)?F_IGN:0)|(c==0x200d?F_ZWJ:0)|(c==0x200c?F_ZWNJ:0)|(c==0x34f?F_HID:0)|(m?F_UMARK:0)|(m&&!(m&512)?F_MN:0);s->cc=m?(m&511)-1:0;}
+LEAN void uni(SG*s){u32 c=s->cp;int m=umark(c);s->fl=(uign(c)?F_IGN:0)|(c==0x200d?F_ZWJ:0)|(c==0x200c?F_ZWNJ:0)|(c==0x34f?F_HID:0)|(m?F_UMARK:0)|(m&&!(m&512)?F_MN:0);s->cc=m?(m&511)-1:0;}
 static int decomp(u32 c,u32*a,u32*b){int lo=0,hi=uc_n-1;while(lo<=hi){int m=(lo+hi)/2;if(uc_[m][0]==c){*a=uc_[m][1];*b=uc_[m][2];return 1;}if(uc_[m][0]<c)lo=m+1;else hi=m-1;}return 0;}
 static int split(u32 c,int shortest,u32*o){u32 a,b;if(!decomp(c,&a,&b)||!gidx(b))return 0;int ha=gidx(a)!=0;if(shortest&&ha){o[0]=a;o[1]=b;return 2;}int n=split(a,shortest,o);if(n){o[n]=b;return n+1;}if(ha){o[0]=a;o[1]=b;return 2;}return 0;}
 static void normalize(int sc){
@@ -259,7 +259,7 @@ static int bidi(const u32*cp,int n,u8*lv,u8*t){ // t: scratch, n bytes; returns 
 }
 // ---------- itemising a text node ----------
 typedef struct{u16 g;u8 f,lv,fl,st;float adv,dx,dy;}GL; // logical order; st: which style of the text; fl: 1 space 2 newline 4 no letter spacing 8 may break before 32 right-to-left paragraph
-static int script(u32 c){
+LEAN int script(u32 c){
   if(c<0x41||(c>0x5a&&c<0x61)||(c>0x7a&&c<0xc0)||c==0xd7||c==0xf7)return SC_DFLT;if(c<0x250||(c>=0x1e00&&c<0x1f00)||(c>=0xfb00&&c<0xfb07))return SC_LATN;if(umark(c)&&(c<0x370||(c>=0x1ab0&&c<0x2100)||c>=0xfe00))return SC_DFLT;
   if((c>=0x370&&c<0x400)||(c>=0x1f00&&c<0x2000))return SC_GREK;if((c>=0x400&&c<0x530)||(c>=0x1c80&&c<0x1c90)||(c>=0x2de0&&c<0x2e00)||(c>=0xa640&&c<0xa6a0))return SC_CYRL;
   if((c>=0x590&&c<0x600)||(c>=0xfb1d&&c<0xfb50))return SC_HEBR;if((c>=0x600&&c<0x700)||(c>=0x750&&c<0x780)||(c>=0x870&&c<0x900)||(c>=0xfb50&&c<0xfe00)||(c>=0xfe70&&c<0xfeff))return SC_ARAB;
@@ -275,7 +275,7 @@ static int pick(int want,int wf,int last,int prev,u32 c){ // the node's font, el
   int f=0;if(c>0x20){if(c>=0x1f000)f=offer(0,0,c,1);if(!f)f=offer(0,0,c,0);}return f?f:want;}
 // Shapes one paragraph into o[] (room for 3n+8). Returns the glyph count; *flags: 1 missing glyph, 2 unsupported script.
 // st says the style of each letter: its font and size start a new run, its colour does not.
-static int para(const Sty*S,const u8*st,const u32*cp,int n,GL*o,int cap,int*flags,u8*lv,u8*fo,u8*sc){
+LEAN int para(const Sty*S,const u8*st,const u32*cp,int n,GL*o,int cap,int*flags,u8*lv,u8*fo,u8*sc){
   int base=bidi(cp,n,lv,fo),k=0,pf=S[*st].font,ps=SC_DFLT;
   for(int i=0;i<n;i++){int s=script(cp[i]);if(s==SC_NONE)*flags|=2;if(s==SC_DFLT)s=ps;else if(ps==SC_DFLT)for(int j=i-1;j>=0&&sc[j]==SC_DFLT;j--)sc[j]=s;sc[i]=ps=s;const Sty*w=S+st[i];if(i&&w->font!=S[st[i-1]].font)pf=w->font;
     int em=i+1<n&&cp[i+1]==0xfe0f?incolour(cp[i]):0;int f=fo[i]=em?em:pick(w->font,w->wf,i?fo[i-1]:pf,pf,cp[i]);
