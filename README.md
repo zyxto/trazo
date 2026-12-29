@@ -2,8 +2,8 @@
 
 Prototipo de motor de diseño 2D para agentes de IA. Un solo núcleo en C sin dependencias (`src/engine.c`, `src/kern.c`, `src/shape.c` y `src/img.c`) que compila a:
 
-- `out/trazo`: binario estático para Linux x86-64, 232 KB. Los bucles calientes (`kern.c`) van en dos versiones, SSE2 y AVX2, y se elige una al arrancar; todo lo demás va una sola vez. `build.sh` falla si pasa de 524.288 bytes.
-- `out/trazo.wasm`: el mismo motor para navegador o servidor, 300 KB, sin JavaScript de apoyo.
+- `out/trazo`: binario estático para Linux x86-64, 206 KB. Los bucles calientes (`kern.c`) van en dos versiones, SSE2 y AVX2, y se elige una al arrancar; todo lo demás va una sola vez. `build.sh` falla si pasa de 524.288 bytes.
+- `out/trazo.wasm`: el mismo motor para navegador o servidor, 279 KB, sin JavaScript de apoyo.
 
 Las tipografías van adentro, empaquetadas (Inter 400/600/800, JetBrains Mono e Instrument Serif, licencia SIL OFL): letras latinas de toda Europa y del vietnamita, flechas, `✓ ✗ ★ ●`, signos matemáticos y monedas; la monoespaciada trae además líneas para tablas. Para lo demás, cada quien agrega las fuentes que necesite (ver «Fuentes propias»).
 
@@ -89,7 +89,7 @@ def ficha
     text "$2" 30 w=800
 row gap=16
   ficha "Rápido|2 ms"
-  ficha "Chico" "232 KB"
+  ficha "Chico" "206 KB"
 ```
 
 - Los datos llegan como `$1` a `$9`, separados con barras o cada uno entre comillas.
@@ -109,9 +109,11 @@ row gap=16
 ## Por qué pesa poco
 
 - El motor existe una sola vez. Las dos versiones de los núcleos suman unos 32 KB antes de empaquetar.
-- El ejecutable se desempaqueta solo al arrancar. En el archivo quedan sin comprimir nada más que el arranque, el desempaquetador (2 KB) y las tipografías; el resto pasa de 243 a 138 KB. Cuesta unos 0,6 ms por proceso. Con `PACK=0 ./build.sh` sale sin empaquetar (341 KB, arranca antes): conviene para pasarle un depurador, para miles de diseños mínimos con un proceso cada uno, o en sistemas que no dejan que un programa escriba su propio código (SELinux estricto, `MemoryDenyWriteExecute` de systemd). Algunos antivirus desconfían de los ejecutables empaquetados.
+- El ejecutable se desempaqueta solo al arrancar. En el archivo quedan sin comprimir nada más que el arranque, el desempaquetador (2 KB) y las tipografías; el resto pasa de 255 a 148 KB. Cuesta unos 0,6 ms por proceso. Con `PACK=0 ./build.sh` sale sin empaquetar (320 KB, arranca antes): conviene para pasarle un depurador, para miles de diseños mínimos con un proceso cada uno, o en sistemas que no dejan que un programa escriba su propio código (SELinux estricto, `MemoryDenyWriteExecute` de systemd). Algunos antivirus desconfían de los ejecutables empaquetados.
 - El formato es propio (`src/pack.c` escribe, `src/unpack.c` lee): LZ77 con los literales en cuatro flujos Huffman que se leen a la vez, y las repeticiones y distancias en otros dos. Comprime un poco más que Deflate y se abre unas tres veces más rápido. Las llamadas se guardan con la dirección de destino, que se repite, en lugar de la distancia.
-- Las cinco tipografías ocupan 90 KB en lugar de 265. Inter 800 se guarda como diferencia con Inter 400, e Inter 600 como diferencia con el punto intermedio entre las dos. Se desempaquetan la primera vez que un texto las usa, con ese mismo código (entre 0,05 y 0,2 ms cada una). `out/pack c NOMBRE datos salida.c` empaqueta un archivo como los de `src/fonts.c`.
+- Las cinco tipografías ocupan 56 KB; los archivos TTF, 322. No se comprime el archivo, sino lo que dice (`src/type.c`). Las letras compuestas se guardan como sus piezas (`á` es `a` más un acento), el interletrado por clases, e Inter 600 y 800 como la misma letra de Inter 400 y cuánto se mueve cada punto. Cada número de un contorno se predice a partir de los vecinos y se guarda solo la sorpresa, con un codificador aritmético. No se pierde nada: contornos, anchos e interletrado son idénticos a los de los TTF.
+- Las letras se dibujan a medida que los textos las piden, primero las más comunes. Eso cuesta la primera vez: unos 0,3 ms por proceso con una fuente y alrededor de 1 ms con las cinco, más que con las fuentes solo empaquetadas; en WASM, unos 3 ms en la primera imagen. Las letras poco comunes van al final, así que la primera que aparece obliga a dibujar las anteriores: hasta 2 ms más por familia. Después no hay diferencia. Las fuentes que se agregan con `-f` se leen del archivo, sin pasar por acá.
+- Para cambiar las incluidas: `python3 bench/fontpack.py bench/ttf/{inter-400,inter-600,inter-800,jetbrains-mono,instrument-serif}.ttf` (necesita fontTools y haber corrido `build.sh`) escribe `src/fonts.c`, y solo si al leerlo sale lo mismo que en los archivos.
 - Las funciones que casi no pesan en el tiempo se compilan solo para ocupar poco (`LEAN`, `SMALL`); para saber cuáles, se midió.
 
 ## Composición, esquinas y vidrio

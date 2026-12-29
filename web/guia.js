@@ -121,7 +121,7 @@ col 110x60 gold center at=c-200,c30 rot=-12
 canvas 640x170 white pad=20
 row *x* gap=12
   // un dato por tarjeta: nombre y valor
-  each "Rápido|4 ms" "Chico|232 KB" "Incluye|5 fuentes"
+  each "Rápido|4 ms" "Chico|206 KB" "Incluye|5 fuentes"
     col *x* $marca r=12 pad=16 justify=between
       text "$1" 18 #cfe3dd
       text "$2" 28 w=800 white`],

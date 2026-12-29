@@ -3,6 +3,9 @@
 #include <stdint.h>
 #include <stddef.h>
 #include "img.h"
+// Code between SMALL and FAST runs once per design, or less: it is compiled for size only
+#define SMALL _Pragma("clang attribute push(__attribute__((minsize)),apply_to=function)")
+#define FAST _Pragma("clang attribute pop")
 typedef int32_t i32;
 #define INL static inline __attribute__((always_inline))
 #define cpy __builtin_memcpy
@@ -40,7 +43,6 @@ F(void,rev,(u8*d,const u8*s,int n)) /* reversed copy */ \
 F(void,expand,(u8*o,const float*ln,int s,int tw)) \
 F(void,hscale,(u32*d,const u32*s,const int*lo,const int16_t*w,int t,int n)) /* resize one row across; t weights per pixel */ \
 F(void,vscale,(u32*d,const u32*s,int st,const int16_t*w,int t,int n)) /* and down */ \
-F(void,words,(u8*o,const u8*t,const u8*a,const u8*b,int k,int n)) /* unpack a built-in font */ \
 F(void,idct8,(const int16_t*co,const u16*q,u8*o,int st)) \
 F(void,up2,(u8*o,const u8*p,const u8*q,int16_t*t,int n)) \
 F(void,ycc,(u32*o,const u8*y,const u8*cb,const u8*cr)) \

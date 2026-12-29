@@ -19,9 +19,6 @@
 #define GFIRST GCACHE
 #define OUTMAX (160u<<20)
 #endif
-// Code between SMALL and FAST runs once per design, or less: it is compiled for size only
-#define SMALL _Pragma("clang attribute push(__attribute__((minsize)),apply_to=function)")
-#define FAST _Pragma("clang attribute pop")
 #define VPX 8 // slack that the widest kernel may read or write past a row
 #ifndef BL
 #define BL 3 // log2 of the band height: 8 rows of a 1200 px canvas fit in L1
@@ -109,7 +106,6 @@ typedef struct{Paint fill,bg;float k,ls;int bi,di;u8 font,wf,own,deco;const char
 // deco: 1 underline, 2 strike. bi, di: the style that asked for bg and deco, when it is one around this (-1: this one), so that they run at one height through what is nested
 // ---------- fonts (TrueType, embedded) ----------
 #include "unpack.h"
-#include "fonts.h"
 #define MAXF 100
 typedef struct{const u8*d;u32 n,glyf,loca,hmtx,cmap,colr,cpal;int nhm,ng,longloca;float upem,asc,desc;u8 late;}Font; // late: came from a folder or the system, and serves only who asked for it
 static Font fonts[MAXF];static char fname[MAXF][32];static int nfonts;
@@ -153,16 +149,10 @@ static int tints(Font*f,int g,u32*at){
 static int tint(Font*f,u32 at,int*g,u32*c){ // 0: this layer takes the colour of the text
   use(f);*g=G16(at);u32 i=G16(at+2),o=f->cpal;if(i==0xffff)return 0;u32 p=o+g32(o+8)+4*(G16(o+12)+i);*c=i<G16(o+2)?g8(p+3)<<24|g8(p)<<16|g8(p+1)<<8|g8(p+2):0;return 1;
 }
-// The five built-in fonts are stored packed (see unpack.c) and unpacked the first time a text uses them.
-#define INTER_AT (INTER_LEN+64)
-static u8 ftmem[3*INTER_AT+MONO_LEN+SERIF_LEN+2*PACK_SLACK];
-static u8*inter(int i){ // 0 400, 1 800, 2 600
-  u8*o=ftmem+i*INTER_AT;if(o[1])return o;const u8*a=i?inter(0):0,*b=i>1?inter(1):0;
-  static u8 t[INTER_LEN+PACK_SLACK];tz_unpack(i>1?pack_inter600:i?pack_inter800:pack_inter400,t);KC(words)(o,t,a,b,INTER_K,INTER_LEN/2);return o;
-}
-static Font*font(int i){
-  Font*f=fonts+i;if(f->d||i>4)return f;if(i<3){font_open(f,inter(i?3-i:0),INTER_LEN);return f;}
-  u8*o=ftmem+3*INTER_AT+(i>3?MONO_LEN+PACK_SLACK:0);tz_unpack(i>3?pack_serif:pack_mono,o);font_open(f,o,i>3?SERIF_LEN:MONO_LEN);return f;
+#include "type.h"
+static Font*font(int i){ // the built-in ones are made the first time a text uses them
+  Font*f=fonts+i;if(f->d||i>4)return f;int n=open_face(i);static const int16_t M[3][3]={{2048,1984,-494},{1000,1020,-300},{1000,990,-310}};const int16_t*m=M[i<3?0:i-2];
+  *f=(Font){.d=face[i],.n=FACE,.glyf=GLYF,.loca=LOCA,.hmtx=HMTX,.cmap=CMAP,.nhm=n,.ng=n,.longloca=1,.upem=m[0],.asc=m[1],.desc=m[2]};return f;
 }
 #ifndef __wasm__
 // The front end can offer more fonts: by name (n>0), or the best with letter c (colour: only a coloured one). It adds them with tz_font
@@ -215,7 +205,7 @@ static void cubic(Segs*p,float a,float b,float c,float d,float x,float y){
 }
 static int gparts; // composite pieces left for this glyph
 static void glyph_segs(Font*f,int g,float s,float ox,float oy,Segs*p,int depth){
-  if(g>=f->ng||depth>4||--gparts<0)return;u32 a,b;
+  if(g>=f->ng||depth>4||--gparts<0)return;u32 a,b;if(f<fonts+5)grow((int)(f-fonts),g);
   if(f->longloca){a=g32(f->loca+4*g);b=g32(f->loca+4*g+4);}else{a=2*G16(f->loca+2*g);b=2*G16(f->loca+2*g+2);}
   if(a>=b)return;u32 q=f->glyf+a;int nc=(int16_t)G16(q);q+=10;
   if(nc<0){for(int k=0;k<64;k++){int fl=G16(q),cg=G16(q+2);q+=4;float dx,dy,m=1;if(fl&1){dx=(int16_t)G16(q);dy=(int16_t)G16(q+2);q+=4;}else{dx=(int8_t)g8(q);dy=(int8_t)g8(q+1);q+=2;}

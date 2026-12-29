@@ -199,15 +199,6 @@ K_ void k_warp(u32*d,const u32*px,int st,int pw,int ph,const float*c,int n){ // 
     for(int j=0;j<4&&i+j<n;j++){int X=a[j],Y=b[j],x0=X>>8,y0=Y>>8;const u32*p=px+(long)y0*st+x0,*q=y0+1<ph?p+st:p;B16 s=O,t=O;cpy(&s,p,8);cpy(&t,q,8);u16 fx=X&255,fy=Y&255;
       g8 m=((g8)UL(s,O)*(u16)(256-fy)+(g8)UL(t,O)*fy+128)>>8;g8 e=__builtin_shufflevector(m,m,4,5,6,7,4,5,6,7);m=(m*(u16)(256-fx)+e*fx+128)>>8;d[i+j]=((W4)PKU(m,m))[0];}}
 }
-// Built-in fonts: big-endian words whose high bytes come first and low bytes after, sign in the lowest
-// bit; stored as the difference from font a, or from the point k/1024 of the way from a to b
-K_ void k_words(u8*o,const u8*t,const u8*a,const u8*b,int k,int n){ // may write up to 14 bytes past the end
-  typedef u8 q8 __attribute__((vector_size(8)));typedef u16 g8 __attribute__((vector_size(16)));typedef int16_t h8 __attribute__((vector_size(16)));
-  #define SWAP(x) ((x)<<8|(x)>>8)
-  for(int i=0;i<n;i+=8){q8 h,l;cpy(&h,t+i,8);cpy(&l,t+n+i,8);g8 v=__builtin_convertvector(h,g8)<<8|__builtin_convertvector(l,g8);v=v>>1^-(v&1);
-    if(a){g8 x;cpy(&x,a+2*i,16);x=SWAP(x);v+=x;if(b){g8 y;cpy(&y,b+2*i,16);y=SWAP(y);v8 p=__builtin_convertvector((h8)x,v8);v+=__builtin_convertvector((__builtin_convertvector((h8)y,v8)-p)*k>>10,g8);}}
-    v=SWAP(v);cpy(o+2*i,&v,16);}
-}
 K_ void k_up2(u8*o,const u8*p,const u8*q,int16_t*t,int n){t++; // twice as wide; q is the nearest other row when it also doubles the height
   int a=1,b=2,sh=2;if(q){a=8;b=7;sh=4;}
   #pragma clang loop vectorize(enable) interleave(disable)

@@ -1,6 +1,6 @@
 // Writes what unpack.c reads. No libc, so that build.sh needs nothing but clang.
 //   pack elf PROGRAM OUT        the program linked with link.ld -> the same one, unpacking itself
-//   pack c NAME DATA OUT        any file -> a C array (that is how fonts.c was made)
+//   pack c NAME DATA OUT        any file -> a C array (fontpack.py makes the lists of fonts.c with it)
 #include <stdint.h>
 #include <stddef.h>
 typedef uint8_t u8;typedef uint32_t u32;typedef uint64_t u64;
