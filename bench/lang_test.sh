@@ -12,7 +12,7 @@ error L5 unknown element "txt", did you mean text?
 error L5 bad size "200px" (like 200x90, *x_ or 50%x40)
 error L6 bad path data
 '
-rep "each says it once" 'canvas 90x90\neach "1" "2" "3"\n  col foo=9\n' 'error L3 unknown key "foo" (pad gap r cols rows span cell self corner fit pos vb align justify fill stroke shadow at font rot scale skew matrix origin w sides bg from to lines smooth blur sat op lh ls zoom inner minw maxw minh maxh)\n'
+rep "each says it once" 'canvas 90x90\neach "1" "2" "3"\n  col foo=9\n' 'error L3 unknown key "foo" (pad gap r cols rows span cell self corner fit pos vb align justify fill stroke shadow at font rot scale skew matrix origin w sides bg from to lines dash cap join side taper tip tail smooth blur sat op lh ls zoom inner minw maxw minh maxh)\n'
 rep "names" 'canvas 90x90\nlet brand #f00\ncol $brnd\n' 'error L3 no such name "$brnd", did you mean $brand?\n'
 rep "inside braces" 'text "{a|pad=3} {b|bolt}" 20' 'error L1 only for a whole element: "pad=3" (inside {} use a size, a colour, w= ls= font= bg= mono serif underline strike; a plain brace is \\{)\nerror L1 unknown word "bolt", did you mean w=800?\n'
 rep "missing letters" 'canvas 400x90 white\ntext "a 字 b" 20 black\n' 'warn L2 missing-glyph 字 "a 字 b"\nok 400x90 1 nodes 1 warnings\n'
@@ -104,9 +104,22 @@ same "an arc over the top" 'arc 150 from=300 to=60 stroke=9,teal' 'arc 150 from=
 same "shadows: the first one on top" 'col 90x90 at=30,30 shadow=9,0,red shadow=20,8,blue white' 'col 90x90 at=30,30 shadow=20,8,blue
 col 90x90 at=30,30 shadow=9,0,red white'
 same "inner shadow with no blur or offset" 'col 90x90 white shadow=inset,0,0,#0000' 'col 90x90 white'
+same "options that say what is already so" 'col 90x90 stroke=6,teal' 'col 90x90 stroke=6,teal side=in join=miter'
+same "dots by hand" 'path "M9 9H200" 220x20 vb=220,20 stroke=6,teal dash=dots' 'path "M9 9H200" 220x20 vb=220,20 stroke=6,teal dash=0,12 cap=round'
+same "dashes that stop fitting are a whole line" 'path "M10 10H60" 90x20 vb=90,20 stroke=4,teal cap=butt' 'path "M10 10H60" 90x20 vb=90,20 stroke=4,teal dash=900,1'
+same "one dash stands for its gap too" 'col 90x90 stroke=3,teal dash=9' 'col 90x90 stroke=3,teal dash=9,9'
+rep "stroke options" 'canvas 300x200\ncol 9x9 dash=4\ncol 9x9 stroke=1,red dash=0 side=left tip=arrow\npath "M0 0L9 9" 9 stroke=1,red dashed arrow stroke-linecap=round\n' 'error L2 dash= cap= join= side= taper= tip= tail= need a line: add stroke=2,#hex
+error L3 bad value "dash=0" (dash=12,8 or dash=dots)
+error L3 bad value "side=left" (side=in, center or out)
+error L3 only for lines: "tip=arrow" (write it in a path or an arc)
+error L4 unknown word "dashed", did you mean dash=12,8?
+error L4 unknown word "arrow", did you mean tip=arrow?
+error L4 unknown key "stroke-linecap", did you mean cap=round?
+'
+rep "contrast of a letter is against its line" 'canvas 400x120 white\ntext "Hola" 60 white stroke=5,navy\ntext "x" 20 none stroke=1,navy\n' 'ok 400x120 2 nodes 0 warnings\n'
 if [ -f $E ]; then rep "emoji" 'canvas 400x90 white\ntext "🚀 👩‍💻 ❤️ 1️⃣ ✓" 30 black\n' 'ok 400x90 1 nodes 0 warnings\n' "-f emoji=$E"; else echo "skipped emoji: no $E"; fi
 if [ -f $E ] && [ -f $C ]; then printf 'canvas 300x90 white\ntext "رقم 2027" 40 font=cairo\n' >$T/a.tz; out/trazo -q -f $C $T/a.tz $T/1.png; out/trazo -q -f $E -f $C $T/a.tz $T/2.png; out/trazo -q -f fonts/extra $T/a.tz $T/3.png
   cmp -s $T/1.png $T/2.png && cmp -s $T/1.png $T/3.png || { bad=$((bad+1)); echo "FAIL an emoji font or a folder changes other text"; }; fi
 printf 'text "x" 20 font=nope' >$T/a.tz; out/trazo -f src $T/a.tz >$T/got; grep -q 'font not loaded "nope"' $T/got || { bad=$((bad+1)); echo "FAIL unknown font"; }
-for d in og anillos oferta relieve inmobiliaria; do for i in sse2 avx2; do out/trazo --isa $i -q -i fotos ejemplos/$d.tz $T/$i.png; done; cmp -s $T/sse2.png $T/avx2.png || { bad=$((bad+1)); echo "FAIL sse2 and avx2 differ in $d"; }; done
+for d in og anillos oferta relieve inmobiliaria trazos; do for i in sse2 avx2; do out/trazo --isa $i -q -i fotos ejemplos/$d.tz $T/$i.png; done; cmp -s $T/sse2.png $T/avx2.png || { bad=$((bad+1)); echo "FAIL sse2 and avx2 differ in $d"; }; done
 [ $bad = 0 ] && echo "lang_test: all good" || { echo "lang_test: $bad failed"; exit 1; }

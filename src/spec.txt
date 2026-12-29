@@ -24,6 +24,13 @@ r=12 | r=tl,tr,br,bl   corner=squircle|ios|bevel|scoop|notch   smooth=.6 (ease t
 blur=20 sat=1.6   blurs what is behind (glass: add a fill like #ffffff30)
 align=start|center|end|stretch  justify=start|center|end|between  center (both)  self=end (one child)
 stroke=1,PAINT  shadow=y,blur,COLOR  shadow=inset,y,blur,COLOR  fill=PAINT   write shadow= several times for several shadows, the first on top; not for text
+stroke= takes options, in any element:
+dash=12,8 | dash=14,6,3,6 | dash=dots   line, gap...; stretched a little so that it closes evenly, with a dash on every corner
+cap=round|butt|square   ends (round; butt when dashed)   join=round|miter|bevel   corners (boxes: miter; the rest: round)
+side=in|center|out   where the border goes on a closed shape (boxes and arc rings: in; text: out; the rest: center). It never takes space in the layout
+taper=1,0 | taper=0,1,0   width along the line, as parts of stroke=: a brush, a comet
+tip=arrow|open|dot|bar   tail= the same, at the start   path and arc only. A line with an arrow: path "M4 12H96" 100x24 vb=100,24 stroke=2,black tip=arrow
+text "SALE" 90 w=800 gold stroke=6,navy   outlined letters; with none instead of gold, hollow ones
 at=x,y   out of flow, from the parent's corner; r20,b20 from right/bottom; c,c centred. Behind and in front follow the order they are written in
 An ornament that follows the size of its box goes inside it, first: col *x* at=0,0 skew=-20 $brand, and then the text
 text only: left|center|right  lh=1.2  ls=-1  mono|serif|font=NAME  bal (even lines)  fit=2 (shrink to 2 lines)

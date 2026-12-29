@@ -71,6 +71,19 @@ row *x* gap=18
   col *x* white r=26 corner=scoop
   col *x* #ffffff66 r=20 blur=12 stroke=1,white`,
 [['r=12','las cuatro esquinas; `r=20,0,20,0` va de a una, desde arriba a la izquierda'],['corner=','`round`, `squircle`, `ios`, `bevel`, `scoop` o `notch`'],['smooth=.6','suaviza el comienzo de la curva'],['stroke=2,#ccc','borde: grosor y color'],['shadow=4,12,#0004','sombra: baja 4, se difumina 12'],['shadow=inset,4,12,#0004','sombra hacia adentro'],['blur=20','desenfoca lo de atrás; `sat=1.6` además aviva sus colores']]],
+['Trazos: guiones, flechas y contornos',['A un `stroke` se le pueden sumar opciones: `dash` lo corta en guiones, `tip` y `tail` le ponen puntas, `taper` le cambia el grosor a lo largo y `side` elige de qué lado del borde va.','También sirve en un texto: el contorno queda por fuera de la letra. Con `none` como relleno, la letra queda hueca.'],
+`canvas 640x250 white pad=24 gap=18
+row *x* gap=18
+  col *x* #fff6dc r=16 stroke=3,tomato dash=12,8
+  col *x* #e3f3ee r=16 stroke=5,teal dash=dots
+  col *x* none
+    path "M8 60C50 0 90 90 140 24" *x* vb=150,90 stroke=4,navy tip=arrow tail=dot
+  col *x* none
+    path "M8 60C50 0 90 90 140 24" *x* vb=150,90 stroke=14,tomato taper=0,1,0
+row gap=40 align=center
+  text "Contorno" 64 w=800 gold stroke=5,navy
+  text "Hueco" 64 w=800 none stroke=2,teal`,
+[['dash=12,8','guion y hueco; `dash=dots` son puntos'],['cap=','los extremos: `round`, `butt` (rectos) o `square`'],['join=','las uniones: `round`, `miter` (en punta) o `bevel` (cortadas)'],['side=','el borde va `in` (adentro), `center` o `out` (afuera)'],['taper=0,1,0','grosor a lo largo: empieza fino, engorda y termina fino'],['tip=arrow','punta al final, en un `path` o un `arc`: `arrow`, `open`, `dot` o `bar`; `tail` es la del comienzo']]],
 ['Formas y fotos',['Hay `circle`, `triangle`, `hexagon`, `star` y `poly`; `path` acepta trazados de SVG. Una foto se nombra con `@` y rellena cualquier forma, incluso letras.','`img` respeta las proporciones de la foto en el lado que tenga `_`.'],
 `canvas 640x200 white pad=20
 row *x* gap=18 align=center
@@ -108,7 +121,7 @@ col 110x60 gold center at=c-200,c30 rot=-12
 canvas 640x170 white pad=20
 row *x* gap=12
   // un dato por tarjeta: nombre y valor
-  each "Rápido|4 ms" "Chico|226 KB" "Incluye|5 fuentes"
+  each "Rápido|4 ms" "Chico|232 KB" "Incluye|5 fuentes"
     col *x* $marca r=12 pad=16 justify=between
       text "$1" 18 #cfe3dd
       text "$2" 28 w=800 white`],

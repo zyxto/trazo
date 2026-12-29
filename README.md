@@ -2,8 +2,8 @@
 
 Prototipo de motor de diseño 2D para agentes de IA. Un solo núcleo en C sin dependencias (`src/engine.c`, `src/kern.c`, `src/shape.c` y `src/img.c`) que compila a:
 
-- `out/trazo`: binario estático para Linux x86-64, 226 KB. Los bucles calientes (`kern.c`) van en dos versiones, SSE2 y AVX2, y se elige una al arrancar; todo lo demás va una sola vez. `build.sh` falla si pasa de 524.288 bytes.
-- `out/trazo.wasm`: el mismo motor para navegador o servidor, 290 KB, sin JavaScript de apoyo.
+- `out/trazo`: binario estático para Linux x86-64, 232 KB. Los bucles calientes (`kern.c`) van en dos versiones, SSE2 y AVX2, y se elige una al arrancar; todo lo demás va una sola vez. `build.sh` falla si pasa de 524.288 bytes.
+- `out/trazo.wasm`: el mismo motor para navegador o servidor, 300 KB, sin JavaScript de apoyo.
 
 Las tipografías van adentro, empaquetadas (Inter 400/600/800, JetBrains Mono e Instrument Serif, licencia SIL OFL): letras latinas de toda Europa y del vietnamita, flechas, `✓ ✗ ★ ●`, signos matemáticos y monedas; la monoespaciada trae además líneas para tablas. Para lo demás, cada quien agrega las fuentes que necesite (ver «Fuentes propias»).
 
@@ -89,7 +89,7 @@ def ficha
     text "$2" 30 w=800
 row gap=16
   ficha "Rápido|2 ms"
-  ficha "Chico" "226 KB"
+  ficha "Chico" "232 KB"
 ```
 
 - Los datos llegan como `$1` a `$9`, separados con barras o cada uno entre comillas.
@@ -109,7 +109,7 @@ row gap=16
 ## Por qué pesa poco
 
 - El motor existe una sola vez. Las dos versiones de los núcleos suman unos 32 KB antes de empaquetar.
-- El ejecutable se desempaqueta solo al arrancar. En el archivo quedan sin comprimir nada más que el arranque, el desempaquetador (2 KB) y las tipografías; el resto pasa de 231 a 132 KB. Cuesta unos 0,6 ms por proceso. Con `PACK=0 ./build.sh` sale sin empaquetar (324 KB, arranca antes): conviene para pasarle un depurador, para miles de diseños mínimos con un proceso cada uno, o en sistemas que no dejan que un programa escriba su propio código (SELinux estricto, `MemoryDenyWriteExecute` de systemd). Algunos antivirus desconfían de los ejecutables empaquetados.
+- El ejecutable se desempaqueta solo al arrancar. En el archivo quedan sin comprimir nada más que el arranque, el desempaquetador (2 KB) y las tipografías; el resto pasa de 243 a 138 KB. Cuesta unos 0,6 ms por proceso. Con `PACK=0 ./build.sh` sale sin empaquetar (341 KB, arranca antes): conviene para pasarle un depurador, para miles de diseños mínimos con un proceso cada uno, o en sistemas que no dejan que un programa escriba su propio código (SELinux estricto, `MemoryDenyWriteExecute` de systemd). Algunos antivirus desconfían de los ejecutables empaquetados.
 - El formato es propio (`src/pack.c` escribe, `src/unpack.c` lee): LZ77 con los literales en cuatro flujos Huffman que se leen a la vez, y las repeticiones y distancias en otros dos. Comprime un poco más que Deflate y se abre unas tres veces más rápido. Las llamadas se guardan con la dirección de destino, que se repite, en lugar de la distancia.
 - Las cinco tipografías ocupan 90 KB en lugar de 265. Inter 800 se guarda como diferencia con Inter 400, e Inter 600 como diferencia con el punto intermedio entre las dos. Se desempaquetan la primera vez que un texto las usa, con ese mismo código (entre 0,05 y 0,2 ms cada una). `out/pack c NOMBRE datos salida.c` empaqueta un archivo como los de `src/fonts.c`.
 - Las funciones que casi no pesan en el tiempo se compilan solo para ocupar poco (`LEAN`, `SMALL`); para saber cuáles, se midió.
@@ -120,6 +120,17 @@ row gap=16
 - **Tamaños que se adaptan:** `_` mide lo que mida el contenido (el «Hug» de Figma) y `*` ocupa lo que quede («Fill»). `minw=`, `maxw=`, `minh=` y `maxh=` les ponen límites en píxeles, con las reglas de CSS: si se contradicen gana el mínimo, y cuando un `*` llega a su tope lo que sobra se reparte entre los demás. Un `*` con tope se alinea como diga `align=`, igual que `width:100%; max-width` en CSS. `ejemplos/inmobiliaria.tz` lo usa en la tarjeta del precio.
 - **Esquinas:** un radio por esquina y seis formas. `squircle`, `bevel`, `scoop` y `notch` siguen `corner-shape` de CSS. `ios` usa la construcción de suavizado que publicó Figma, al 60 %; se parece a la de Apple, pero Apple no publica su curva exacta.
 - **Vidrio:** `blur=` desenfoca lo que hay detrás de la caja (sigma en píxeles, como `backdrop-filter`) y `sat=` lo satura. Toma también lo que queda justo fuera del borde, cosa que Chromium no hace.
+
+## Trazos
+
+`stroke=2,teal` sigue siendo un borde simple. Estas opciones lo cambian, en cualquier elemento; `ejemplos/trazos.tz` las muestra todas.
+
+- **`dash=12,8`** alterna línea y hueco, con hasta 8 medidas; `dash=dots` son puntos. El patrón se estira un poco para entrar una cantidad justa de veces: una línea abierta empieza y termina con un guion entero, y en una forma cerrada cada esquina cae en el medio de uno. SVG, en cambio, lo corta donde caiga.
+- **`cap=round|butt|square`** son los extremos y **`join=round|miter|bevel`**, las uniones. Con guiones, los extremos son rectos si no se dice otra cosa, para que cada guion mida lo que dice. `miter` se corta a las 4 veces el grosor, como en SVG.
+- **`side=in|center|out`** pone el borde adentro, en el medio o afuera de una forma cerrada. Lo normal es adentro en las cajas y los anillos, afuera en el texto y en el medio en lo demás. El borde nunca ocupa lugar en la composición.
+- **`taper=0,1,0`** cambia el grosor a lo largo de la línea, de 2 a 8 valores: 1 es el de `stroke=`.
+- **`tip=` y `tail=`** (`arrow`, `open`, `dot`, `bar`) terminan y empiezan una línea; solo en `path` y `arc`. La punta queda justo donde termina el trazado.
+- **Texto con contorno:** `stroke=` ahora sirve también en `text`, donde antes no hacía nada. Va por detrás de la letra, así que no la afina; con `none` de relleno quedan letras huecas. El aviso de contraste compara la letra con su contorno. Los emoji en color no llevan.
 
 ## Arcos y sombras
 
@@ -179,6 +190,8 @@ Las reglas salen de la especificación OpenType y, donde esta no define, del com
 
 - Arcos y sombras: `bench/deco_chrome.mjs`, contra Chromium en 900 casos al azar (anillos, porciones, y hasta cuatro sombras por caja, hacia afuera y hacia adentro). Diferencia media de 0,02 a 0,37 niveles sobre 255.
 - Componentes, fondos, cortes, arcos y sombras: contra la versión anterior, 1.600 diseños al azar sin nada de lo nuevo, los 1.404 que se dibujan con el mismo PNG y el mismo informe. Con lo nuevo, 1.200 diseños iguales en SSE2 y AVX2, 312 iguales en WASM, y 3.000 alterados en `fuzz.c`, con sanitizers, sin fallos.
+
+- Trazos: `bench/stroke_chrome.mjs`, contra los `stroke` de SVG en Chromium (595 casos al azar: extremos, uniones, guiones y lados del borde; diferencia media de 0,02 a 0,06 niveles sobre 255). Contra la versión anterior, 1.513 diseños sin nada de lo nuevo: los 1.229 que se dibujan, con el mismo PNG y el mismo informe. Con lo nuevo, 1.000 diseños iguales en SSE2, AVX2 y WASM, y 4.500 alterados en `fuzz.c`, con sanitizers, sin fallos.
 
 `bench/check.sh` compila las pruebas (`fuzz`, `img_fuzz` y la biblioteca que usa `img_test.py`). Los scripts `bench/*.mjs` usan las rutas de la máquina donde se midió. `bench/kernel.c` es de la versión anterior, con AVX-512.
 

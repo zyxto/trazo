@@ -1,0 +1,84 @@
+// Opciones de trazo: guiones, puntas, uniones, lado del borde, grosor que cambia y letras con contorno.
+let tinta #1c2333
+let suave #667085
+let rojo #d3333c
+let azul #2f5bd0
+let verde #12805c
+let sol #ffc53d
+def titulo
+  text "$1" 22 w=800 $tinta
+def codigo
+  text "$1" 14 mono $suave
+def linea
+  row gap=18 align=center
+    path "M6 10H162" 168x20 vb=168,20 stroke=$2,$tinta $3 $4
+    codigo "$1"
+def union
+  col _x_ gap=8 align=center
+    path "M14 62L45 18L76 62" 90x76 vb=90,76 stroke=16,$azul $2 $3
+    codigo "$1"
+def lado
+  col _x_ gap=16 align=center
+    star 82 $sol stroke=7,$tinta join=miter $1
+    codigo "$1"
+def paso
+  col 114x54 $2 r=14 center stroke=2,$tinta $3
+    text "$1" 18 w=600 $tinta
+
+canvas 1200x970 #f4efe6 pad=48 gap=24
+row *x_ align=center justify=between
+  col _x_ gap=0
+    text "TRAZOS" 132 w=800 $sol ls=2 lh=1 stroke=7,$tinta
+    path "M4 16C120 2 300 4 420 12S540 22 566 8" 570x26 vb=570,26 stroke=14,$rojo taper=0,1,.5,0
+  text "LÍNEA" 132 w=800 none ls=2 lh=1 stroke=3,$azul side=center
+row *x* gap=24
+  col *x* white r=20 pad=26 gap=12 justify=between
+    titulo "Guiones y puntas"
+    linea "dash=12,8" 4 dash=12,8
+    linea "dash=14,6,3,6" 4 dash=14,6,3,6
+    linea "dash=dots" 6 dash=dots
+    linea "tip=arrow" 3 tip=arrow
+    linea "tip=open" 3 tip=open tail=bar
+    linea "tail=dot" 3 tip=arrow tail=dot
+  col *x* white r=20 pad=26 gap=14 justify=between
+    titulo "Uniones y lado del borde"
+    row justify=between
+      union "join=round"
+      union "join=miter" join=miter cap=butt
+      union "join=bevel" join=bevel cap=square
+    row justify=between
+      lado side=in
+      lado side=center
+      lado side=out
+  col *x* white r=20 pad=26 gap=10 justify=between
+    titulo "Grosor que cambia"
+    path "M6 44C60 -10 100 90 160 40S260 6 300 30" *x72 vb=306,72 stroke=16,$rojo taper=0,1,0
+    codigo "taper=0,1,0"
+    path "M8 40C70 0 130 70 190 34S270 14 298 34" *x62 vb=306,72 stroke=18,$verde taper=1,0
+    codigo "taper=1,0"
+    path "M6 40C40 0 70 0 80 36S120 70 150 36S190 0 220 36S270 60 300 24" *x72 vb=306,72 stroke=12,$azul taper=.2,1,.2,1,.2
+    codigo "taper=.2,1,.2,1,.2"
+row *x250 gap=24
+  // un cupón: el borde de guiones cae parejo en las cuatro esquinas
+  col 270x* $rojo r=20 pad=12
+    col *x* none r=12 stroke=3,white dash=12,8 center gap=2
+      text "CUPÓN" 18 w=800 white ls=4
+      text "20 %" 76 w=800 white lh=1.1 ls=-2
+      text "hasta el domingo" 17 white
+  // un medidor: las rayitas son un dash= corto sobre un trazo ancho; el arco verde termina justo en una de ellas
+  col 250x* white r=20 center
+    arc 196 from=-130 to=130 stroke=18,#dcd6ca dash=3,7
+      arc 196 from=-130 to=59 stroke=18,$verde dash=3,7
+        text "74" 60 w=800 $tinta lh=1
+        text "km/h" 17 $suave
+  col *x* white r=20 pad=24 justify=between
+    row justify=between align=center
+      paso "Idea" #ffe9b0 dash=8,6
+      path "M4 12H66" 70x24 vb=70,24 stroke=2.5,$tinta tip=arrow
+      paso "Boceto" #dbe5ff
+      path "M4 12H66" 70x24 vb=70,24 stroke=2.5,$tinta tip=arrow
+      paso "Arte" #cdeedd
+    // una ruta: la línea ancha es la calle y los puntos, el recorrido
+    col *x110
+      path "M20 84C90 84 90 26 170 26S260 92 330 84S400 30 462 30" 488x110 vb=488,110 stroke=26,#e9e3d7 at=0,0
+      path "M20 84C90 84 90 26 170 26S260 92 330 84S400 30 450 30" 488x110 vb=488,110 stroke=5,$azul dash=dots tail=dot tip=arrow at=0,0

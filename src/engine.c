@@ -197,7 +197,7 @@ static __attribute__((noinline)) void aline(float*A,int stride,int H,float xmax,
   }
 }
 typedef struct{float x0,y0,x1,y1;}Seg;
-typedef struct{Seg*s;int n,cap;float x,y;}Segs;
+typedef struct Segs{Seg*s;int n,cap;float x,y;}Segs;
 static void seg(Segs*p,float x,float y){
   if(p->n==p->cap){int c=p->cap?p->cap*2:64;Seg*s=alloc(c*sizeof(Seg));if(failed)return;cpy(s,p->s,p->n*sizeof(Seg));p->s=s;p->cap=c;}
   p->s[p->n++]=(Seg){p->x,p->y,x,y};p->x=x;p->y=y;
@@ -280,10 +280,12 @@ typedef struct{float v;u8 k;}Track; // k: 0 pixels, 1 share of the free space, 2
 enum{A_START,A_CENTER,A_END,A_STRETCH,A_BETWEEN,A_LEFT,A_RIGHT};
 #define AUTO -1.f
 #define FILL -2.f
+typedef struct{float dash[8],tap[8];u8 nd,nt,cap,join,side,tip,tail;struct Segs*cut;}Pen; // how a stroke is drawn, when it is not the plain one; 0 = not said. cut: the outline it must stay inside or outside of
+enum{CAP_ROUND=1,CAP_BUTT,CAP_SQUARE};enum{JOIN_ROUND=1,JOIN_MITER,JOIN_BEVEL};enum{SIDE_IN=1,SIDE_CENTER,SIDE_OUT};enum{TIP_ARROW=1,TIP_OPEN,TIP_DOT,TIP_BAR};
 typedef struct Node{
   struct Node*first,*last,*next,*par;const char*s;GL*gl;Sty*sty;int ns;float tk;u32*lack;
   float dw,dh,pw,ph,gw,gh,pad[4],gap,gx,r,rr[4],smooth,bl,sat,tmin,op,sw,shx,shy,shb,fs,lh,ls,vb,vbh,ax,ay,x,y,w,h,posx,posy,zoom,inner,rot,skx,sky,scx,scy,orx,ory,*mat,sb[4],a0,a1,lo[2],hi[2];
-  Paint fill,str,bg;u32 shc;struct Shade*sh;GL*el;int line,sl,ng,maxl,nl,lines;float efs;
+  Paint fill,str,bg;u32 shc;struct Shade*sh;GL*el;Pen*pen;int line,sl,ng,maxl,nl,lines;float efs;
   struct{float mw,fw,w,h;}memo[4];u8 mn,type,align,just,ta,font,abs,axm,aym,bal,miss,rtl,wf,self,wrap,corner,ntc,ntr,im,fitm,clip,sides,out,xf,deco,cutd,lim;int tf;u8 cs,rs;u16 cc,cr;int gc,gr;Track*tc,*tr;
 }Node;
 typedef struct Shade{struct Shade*next;float y,b;u32 c;int in;}Shade; // the last one written comes first: that is the order to draw them in
@@ -333,8 +335,8 @@ static int tracklist(const char*p,const char*e,Track**o,u8*n,float*mn){ // 3 | 2
 static int word(const char*p,int n,const char*l){ // position in a list of words, each ended by a zero
   for(int i=0;*l;i++){int k=0;while(l[k])k++;if(eq(p,n,l))return i;l+=k+1;}return -1;}
 // ---------- hints: what a wrong word was probably meant to be ----------
-static const char keys_[]="pad\0gap\0r\0cols\0rows\0span\0cell\0self\0corner\0fit\0pos\0vb\0align\0justify\0fill\0stroke\0shadow\0at\0font\0rot\0scale\0skew\0matrix\0origin\0w\0sides\0bg\0from\0to\0lines\0smooth\0blur\0sat\0op\0lh\0ls\0zoom\0inner\0minw\0maxw\0minh\0maxh\0";
-static const char forms_[]="pad=8, pad=y,x or pad=t,r,b,l\0gap=8 or gap=y,x\0r=12 or r=tl,tr,br,bl\0cols=3, cols=200,*,_ or cols=220+\0rows=40,*\0span=2x1\0cell=col,row\0self=start, center, end or stretch\0round, squircle, ios, bevel, scoop or notch\0cover, contain, fill, none, down or a number of lines\0pos=.5,0\0vb=24 or vb=w,h\0align=start, center, end or stretch\0justify=start, center, end or between\0fill=#hex\0stroke=1,#hex\0shadow=y,blur,#hex or shadow=inset,y,blur,#hex\0at=x,y, at=r20,b20 or at=c,c\0font=NAME\0rot=15\0scale=1.2 or scale=x,y\0skew=10,0\0matrix= with 6 or 16 numbers\0origin=.5,.5\0w=400, 600 or 800\0sides=8\0bg=#ffe14a\0from=0 or from=25%\0to=270 or to=75%\0lines=2\0smooth=.6\0blur=20\0sat=1.6\0op=.5\0lh=1.2\0ls=-1\0zoom=1.3\0inner=.45\0minw=200\0maxw=600\0minh=80\0maxh=300\0"; // how each key is written, in the same order
+static const char keys_[]="pad\0gap\0r\0cols\0rows\0span\0cell\0self\0corner\0fit\0pos\0vb\0align\0justify\0fill\0stroke\0shadow\0at\0font\0rot\0scale\0skew\0matrix\0origin\0w\0sides\0bg\0from\0to\0lines\0dash\0cap\0join\0side\0taper\0tip\0tail\0smooth\0blur\0sat\0op\0lh\0ls\0zoom\0inner\0minw\0maxw\0minh\0maxh\0";
+static const char forms_[]="pad=8, pad=y,x or pad=t,r,b,l\0gap=8 or gap=y,x\0r=12 or r=tl,tr,br,bl\0cols=3, cols=200,*,_ or cols=220+\0rows=40,*\0span=2x1\0cell=col,row\0self=start, center, end or stretch\0round, squircle, ios, bevel, scoop or notch\0cover, contain, fill, none, down or a number of lines\0pos=.5,0\0vb=24 or vb=w,h\0align=start, center, end or stretch\0justify=start, center, end or between\0fill=#hex\0stroke=1,#hex\0shadow=y,blur,#hex or shadow=inset,y,blur,#hex\0at=x,y, at=r20,b20 or at=c,c\0font=NAME\0rot=15\0scale=1.2 or scale=x,y\0skew=10,0\0matrix= with 6 or 16 numbers\0origin=.5,.5\0w=400, 600 or 800\0sides=8\0bg=#ffe14a\0from=0 or from=25%\0to=270 or to=75%\0lines=2\0dash=12,8 or dash=dots\0cap=round, butt or square\0join=round, miter or bevel\0side=in, center or out\0taper=1,0 or taper=0,1,0\0tip=arrow, open, dot or bar\0tail=arrow, open, dot or bar\0smooth=.6\0blur=20\0sat=1.6\0op=.5\0lh=1.2\0ls=-1\0zoom=1.3\0inner=.45\0minw=200\0maxw=600\0minh=80\0maxh=300\0"; // how each key is written, in the same order
 static const char kal_[]="color\0a bare colour, like #ff5a1f\0"
   "colour\0a bare colour, like #ff5a1f\0"
   "background\0a bare colour, like #ff5a1f\0"
@@ -360,6 +362,23 @@ static const char kal_[]="color\0a bare colour, like #ff5a1f\0"
   "borderwidth\0stroke=1,#ccc\0"
   "outline\0stroke=1,#ccc\0"
   "strokewidth\0stroke=2,#fff\0"
+  "textstroke\0stroke=2,#fff\0"
+  "webkittextstroke\0stroke=2,#fff\0"
+  "strokedasharray\0dash=12,8\0"
+  "dasharray\0dash=12,8\0"
+  "dashes\0dash=12,8\0"
+  "borderstyle\0dash=12,8\0"
+  "strokestyle\0dash=12,8\0"
+  "strokelinecap\0cap=round\0"
+  "linecap\0cap=round\0"
+  "strokelinejoin\0join=miter\0"
+  "linejoin\0join=miter\0"
+  "strokealign\0side=out\0"
+  "strokealignment\0side=out\0"
+  "markerend\0tip=arrow\0"
+  "markerstart\0tail=arrow\0"
+  "arrow\0tip=arrow\0"
+  "arrowhead\0tip=arrow\0"
   "opacity\0op=.5\0"
   "alpha\0op=.5\0"
   "weight\0w=800\0"
@@ -400,6 +419,9 @@ static const char wal_[]="bold\0w=800\0"
   "truncate\0lines=1\0"
   "ellipsis\0lines=1\0"
   "underlined\0underline\0"
+  "dashed\0dash=12,8\0"
+  "dotted\0dash=dots\0"
+  "arrow\0tip=arrow\0"
   "strikethrough\0strike\0"
   "linethrough\0strike\0"
   "absolute\0at=x,y\0"
@@ -433,6 +455,7 @@ static const char eal_[]="rect\0col\0"
   "paragraph\0text\0"
   "span\0text\0"
   "line\0path\0"
+  "arrow\0path\0"
   "icon\0path\0"
   "svg\0path\0"
   "oval\0circle\0"
@@ -488,7 +511,7 @@ static void attr(Node*n,const char*t,int tn){
   if(q==e){if(n->type==T_TEXT&&(eq(t,tn,"left")||eq(t,tn,"right"))){n->ta=*t=='l'?A_LEFT:A_RIGHT;return;}int a=enumv(t,tn);if(a>=0&&n->type==T_TEXT){n->ta=a;return;}if(a==A_CENTER){n->align=n->just=A_CENTER;return;}switch(word(t,tn,"bal\0wrap\0clip\0mono\0serif\0underline\0strike\0")){case 0:n->bal=1;return;case 1:n->wrap=1;return;case 2:n->clip=1;return;case 3:n->font=3;return;case 4:n->font=4;return;case 5:case 6:if(n->type!=T_TEXT)errf(ln,"only for text:",t,tn,"write it in a text");n->deco|=*t=='u'?1:2;return;}
     unknown(ln,t,tn,"a size, a colour, key=value, or left center right start end bal wrap clip mono serif");return;}
   int kn=q-t;q++;int vn=e-q;
-  enum{K_PAD,K_GAP,K_R,K_COLS,K_ROWS,K_SPAN,K_CELL,K_SELF,K_CORNER,K_FIT,K_POS,K_VB,K_ALIGN,K_JUSTIFY,K_FILL,K_STROKE,K_SHADOW,K_AT,K_FONT,K_ROT,K_SCALE,K_SKEW,K_MATRIX,K_ORIGIN,K_W,K_SIDES,K_BG,K_FROM,K_TO,K_LINES,K_NUM};
+  enum{K_PAD,K_GAP,K_R,K_COLS,K_ROWS,K_SPAN,K_CELL,K_SELF,K_CORNER,K_FIT,K_POS,K_VB,K_ALIGN,K_JUSTIFY,K_FILL,K_STROKE,K_SHADOW,K_AT,K_FONT,K_ROT,K_SCALE,K_SKEW,K_MATRIX,K_ORIGIN,K_W,K_SIDES,K_BG,K_FROM,K_TO,K_LINES,K_DASH,K_CAP,K_JOIN,K_SIDE,K_TAPER,K_TIP,K_TAIL,K_NUM};
   // from K_NUM on: plain numbers, stored as they are between two limits
   static const struct{u16 at;float lo,hi;}F[]={{offsetof(Node,smooth),0,1},{offsetof(Node,bl),0,250},{offsetof(Node,sat),0,8},{offsetof(Node,op),0,1},{offsetof(Node,lh),.5f,4},{offsetof(Node,ls),-__builtin_inff(),__builtin_inff()},{offsetof(Node,zoom),.01f,100},{offsetof(Node,inner),.02f,1},{offsetof(Node,lo),0,1e6f},{offsetof(Node,hi),0,1e6f},{offsetof(Node,lo)+4,0,1e6f},{offsetof(Node,hi)+4,0,1e6f}};
   int key=word(t,kn,keys_);if(key==K_BG&&n->type!=T_TEXT)key=-1;if(key<0&&n->type==T_TEXT&&hilite(ln,t,kn))return;
@@ -512,6 +535,11 @@ static void attr(Node*n,const char*t,int tn){
   else if(K(K_BG)){if(!paint(q,e,&n->bg))BAD}
   else if(K(K_FROM)||K(K_TO)){if(!angle(q,e,K(K_FROM)?&n->a0:&n->a1))BAD}
   else if(K(K_LINES)){if(n->type!=T_TEXT){errf(ln,"only for text:",t,tn,"write it in a text");return;}if(nums(q,e,v,1)!=1)BAD n->lines=CLAMP((int)v[0],1,512);}
+  else if(key>=K_DASH&&key<=K_TAIL){Pen*P=n->pen;if(!P){P=n->pen=alloc(sizeof(Pen));if(failed)return;zero(P,sizeof*P);}
+    if(K(K_DASH)&&eq(q,vn,"dots")){P->nd=2;P->dash[0]=0;P->dash[1]=-1;} // -1: twice the width
+    else if(K(K_DASH)||K(K_TAPER)){float d[8],sum=0;int c=nums(q,e,d,8);if(c<1+K(K_TAPER))BAD for(int i=0;i<c;i++){if(d[i]<0)BAD sum+=d[i];}if(K(K_DASH)){if(sum<=0)BAD cpy(P->dash,d,32);P->nd=c;}else{for(int i=0;i<c;i++)P->tap[i]=MIN(d[i],20);P->nt=c;}}
+    else{int i=word(q,vn,K(K_CAP)?"round\0butt\0square\0":K(K_JOIN)?"round\0miter\0bevel\0":K(K_SIDE)?"in\0center\0out\0inside\0middle\0outside\0":"arrow\0open\0dot\0bar\0none\0");if(i<0)BAD
+      if(K(K_CAP))P->cap=i+1;else if(K(K_JOIN))P->join=i+1;else if(K(K_SIDE))P->side=i%3+1;else{if(!n->out||(n->sides&&n->sides!=1)){errf(ln,"only for lines:",t,tn,"write it in a path or an arc");return;}i=i==4?0:i+1;if(K(K_TIP))P->tip=i;else P->tail=i;}}}
   else if(K(K_AT)){const char*p=q;n->abs=1;for(int i=0;i<2;i++){u8 m=0;float a=0;if(p<e&&*p=='c'){m=2;p++;}else if(p<e&&(*p=='r'||*p=='b')){m=1;p++;}if(p<e&&*p!=',')a=num(&p,e);if(i){n->ay=a;n->aym=m;}else{n->ax=a;n->axm=m;if(p==e||*p++!=',')BAD}}if(p!=e)BAD}
   else if(K(K_FONT)){int i=fontby(ln,q,vn);if(i>0)n->font=i;}
   else if(K(K_ROT)){if(nums(q,e,v,1)!=1)BAD n->rot=v[0];n->xf=1;}
@@ -519,7 +547,7 @@ static void attr(Node*n,const char*t,int tn){
   else if(K(K_MATRIX)){float a[17];int c=nums(q,e,a,17);if(c!=6&&c!=16)BAD float*m=n->mat=alloc(36);if(failed)return;n->xf=1;static const u8 I[2][9]={{0,2,4,1,3,5,6,6,7},{0,4,12,1,5,13,3,7,15}};a[c]=1;if(c==6){a[6]=0;a[7]=1;}for(int i=0;i<9;i++)m[i]=a[I[c==16][i]];}
   else if(key>=0){if(nums(q,e,v,1)!=1)BAD if(key>=K_NUM+8)n->lim=1;if(key>=K_NUM)*(float*)((char*)n+F[key-K_NUM].at)=CLAMP(v[0],F[key-K_NUM].lo,F[key-K_NUM].hi);
     else if(K(K_W)){n->wf=wfont(v[0]);if(n->font<3)n->font=n->wf;}else if(K(K_FIT))n->maxl=MAX(1,(int)v[0]);else n->sides=CLAMP((int)v[0],3,64);}
-  else badkey(ln,t,kn,"pad gap r cols rows span cell self corner fit pos vb align justify fill stroke shadow at font rot scale skew matrix origin w sides bg from to lines smooth blur sat op lh ls zoom inner minw maxw minh maxh");
+  else badkey(ln,t,kn,"pad gap r cols rows span cell self corner fit pos vb align justify fill stroke shadow at font rot scale skew matrix origin w sides bg from to lines dash cap join side taper tip tail smooth blur sat op lh ls zoom inner minw maxw minh maxh");
 }
 // Part of a text with its own look: "plain {bold|w=800 #e4002b} plain". They nest; \{ is a plain brace, and so is one without a |
 #define INSIDE "inside {} use a size, a colour, w= ls= font= bg= mono serif underline strike; a plain brace is \\{"
@@ -597,6 +625,7 @@ static int stmt(int li,Node*par,Env*env,int depth){
     else{const char*q=p;while(p<e&&*p!=' ')p++;attr(n,q,p-q);}}
   if(failed)return nl;
   if(n->dw>=0)n->dw=lim(n,0,n->dw);if(n->dh>=0)n->dh=lim(n,1,n->dh);
+  if(n->pen&&!n->str.kind&&n->sw==0&&errl!=no)err(no,"dash= cap= join= side= taper= tip= tail= need a line: add stroke=2,#hex",0,0);
   n->efs=n->fs;if(n->type==T_TEXT){if(n->s)shape(n);else if(errl!=no)err(no,"text needs a \"string\"",0,0);}
   if(n==root)return li+1;
   if(n->type==T_IMG&&!n->im&&errl!=no)err(no,"img needs a picture: img @NAME",0,0);
@@ -921,12 +950,13 @@ static void bars(Node*n,const TL*l,int c,float lh,float base,float op,int over){
       if(q){sp=q->fl&4?0:S[q->st].ls;x+=q->adv*EM(q)+sp;}}}
 }
 FAST
+static void lettered(Node*n,const TL*l,int c,float lh,float base,float op,int under);
 static void text_op(Node*n,float op){
   float mw;Font*f=font(n->font);int c=fit(n,n->w+.05f,&mw),ns=n->ns;float size=n->efs,u=size/f->upem,lh=n->efs*n->lh,base=(lh-(f->asc-f->desc)*u)/2+f->asc*u,top=0;const Sty*S=n->sty;GL*gl=n->gl;
-  n->nl=c;n->tk=tall(n,c);n->shx=mw;float hh=n->tk*lh;u32*hist=0;if(want_check){hist=alloc(65*4*ns);if(failed)return;zero(hist,65*4*ns);}
+  n->nl=c;n->tk=tall(n,c);n->shx=mw;float hh=n->tk*lh;u32*hist=0;int pen=n->sw>0&&n->str.kind;if(want_check&&!(pen&&!n->im&&n->fill.kind==1&&!(n->fill.c[0]>>24))){hist=alloc(65*4*ns);if(failed)return;zero(hist,65*4*ns);}
   TL tmp[512];cpy(tmp,tl,c*sizeof(TL));
   if(n->cutd)for(int i=0;i<c;i++){TL*t=tmp+i;if(!t->el)continue;int r=gl[t->a].fl&32;GL*q=gl+t->b++;*q=n->el[t->el-1];q->fl=r;q->lv=r>>5;} // it takes the place of the first letter left out
-  int bg=0,dc=0;for(int i=0;i<ns;i++){bg|=S[i].bg.kind;dc|=S[i].deco;}if(bg)bars(n,tmp,c,lh,base,op,0);if(failed)return;
+  int bg=0,dc=0;for(int i=0;i<ns;i++){bg|=S[i].bg.kind;dc|=S[i].deco;}if(bg)bars(n,tmp,c,lh,base,op,0);if(pen&&!failed)lettered(n,tmp,c,lh,base,op,1);if(failed)return;
   Segs*ts=0;Ink*ink=0,**last=&ink;if(CT){ts=alloc(ns*sizeof(Segs));if(failed)return;zero(ts,ns*sizeof(Segs));}
   for(int i=0;i<c;i++){TL t=tmp[i];float ly=n->y+top*lh+base*t.k;top+=t.k;if(t.b<=t.a)continue;int rt=gl[t.a].fl>>5&1;float x=startx(n,&t,rt);int y=rnd(ly);
     if(!CT&&(y+n->efs*t.k<0||y-n->efs*t.k*1.5f>H))continue;
@@ -945,9 +975,9 @@ static void text_op(Node*n,float op){
       if(im)setimg(o,S[s].own?(int)S[s].fill.c[0]:n->im-1,n,op,n->x,n->y,n->w,hh);else{setpaint(o,S[s].own?(Paint*)&S[s].fill:&n->fill,op,n->x,n->y,n->w,n->h);if(hist)o->hist=hist+65*s;}if(failed)return;bounds(o,a,b,cc,d);}}
   if(CT)for(int s=0;s<ns;s++)if(ts[s].n){int own=S[s].own,im=own?S[s].fill.kind==4?(int)S[s].fill.c[0]+1:0:n->im;mapsegs(ts+s);curst=s;layer(n,ts+s,own?(Paint*)&S[s].fill:&n->fill,im,op,im?hh:n->h,im||!hist?0:hist+65*s);curst=0;}
   for(Ink*w=ink;w&&!failed;w=w->next)if(w->s.n){mapsegs(&w->s);layer(n,&w->s,&w->p,0,op,n->h,0);}
-  if(dc&&!failed)bars(n,tmp,c,lh,base,op,1);
+  if(pen&&!failed)lettered(n,tmp,c,lh,base,op,0);if(dc&&!failed)bars(n,tmp,c,lh,base,op,1);
 }
-static void outline(Node*n,float in,Segs*g);static void insets(Node*n,Segs*h,float op,float z);
+static float inner_(Node*n,float room);static void boxpen(Node*n,Segs*k);static void outline(Node*n,float in,Segs*g);static void insets(Node*n,Segs*h,float op,float z);
 static void emit_(Node*n,float op){
   int x0=rnd(n->x),y0=rnd(n->y),x1=rnd(n->x+n->w),y1=rnd(n->y+n->h);
   if(n->type==T_TEXT)for(int i=0;i<n->ns;i++){Paint*p=i?&n->sty[i].fill:&n->fill;if(!p->kind){p->kind=p->n=1;p->c[0]=0;}}
@@ -971,10 +1001,11 @@ static void emit_(Node*n,float op){
     if(n->bl>0){Op*o=newop(O_BLUR,n);o->x0=x0;o->y0=y0;o->x1=x1;o->y1=y1;float e=r;o->ct=ct?ct:r>0&&bw<=8192&&bh<=8192?corners(n,bw,bh,0,&e):0;o->r=e;o->rx=n->bl;o->ry=n->sat;o->from=from;o->solid=(u32)rnd(op*255);if(failed)return;bounds(o,x0,y0,x1,y1);}
     if(n->fill.kind){Op*o=newop(O_RECT,n);o->x0=x0;o->y0=y0;o->x1=x1;o->y1=y1;o->r=r;o->ct=ct;setpaint(o,&n->fill,op,x0,y0,x1-x0,y1-y0);bounds(o,x0,y0,x1,y1);}
     if(n->im){Op*o=newop(O_RECT,n);o->x0=x0;o->y0=y0;o->x1=x1;o->y1=y1;o->r=r;o->ct=ct;setimg(o,n->im-1,n,op,x0,y0,x1-x0,y1-y0);if(failed)return;bounds(o,x0,y0,x1,y1);}
-    if(ins){Node t=*n;t.x=x0;t.y=y0;t.w=bw;t.h=bh;Segs h={0};outline(&t,n->sw>0&&n->str.kind?MIN(n->sw,MIN(bw,bh)/2.f):0,&h);insets(n,&h,op,1);if(failed)return;}
+    if(ins){Node t=*n;t.x=x0;t.y=y0;t.w=bw;t.h=bh;Segs h={0};outline(&t,inner_(n,MIN(bw,bh)/2.f),&h);insets(n,&h,op,1);if(failed)return;}
     if(n->clip&&n->first){Clip*k=alloc(sizeof(Clip)),*up=curclip;if(failed)return;zero(k,sizeof*k);k->row=alloc(W+128);if(failed)return;k->q.t=O_RECT;k->q.x0=x0;k->q.y0=y0;k->q.x1=x1;k->q.y1=y1;float e;k->q.ct=ct?ct:r>0&&bw<=8192&&bh<=8192?corners(n,bw,bh,0,&e):0;if(failed)return;
       k->up=up;k->y=-1;for(int i=0;i<4;i++)k->r=MAX(k->r,(int)MIN(n->rr[i]*1.6f+2,(float)bh));k->x0=MAX(x0,up?up->x0:0);k->y0=MAX(y0,up?up->y0:0);k->x1=MIN(x1,up?up->x1:W);k->y1=MIN(y1,up?up->y1:H);curclip=k;for(Node*c=n->first;c&&!failed;c=c->next)emit(c,op);curclip=up;if(failed)return;} // the border goes on top of clipped children
-    if(n->sw>0&&n->str.kind){Op*o=newop(O_RING,n);o->x0=x0;o->y0=y0;o->x1=x1;o->y1=y1;o->r=r;o->sw=MIN(n->sw,MIN(x1-x0,y1-y0)/2.f);setpaint(o,&n->str,op,x0,y0,x1-x0,y1-y0);o->opaque=0;if(ct){float e;o->ct=corners(n,bw,bh,o->sw,&e);o->r=e;if(failed)return;}bounds(o,x0,y0,x1,y1);}}
+    if(n->sw>0&&n->str.kind&&n->pen){Node t=*n;t.x=x0;t.y=y0;t.w=bw;t.h=bh;Segs k={0};boxpen(&t,&k);if(!failed)layer(n,&k,&n->str,0,op,n->h,0);if(failed)return;}
+    else if(n->sw>0&&n->str.kind){Op*o=newop(O_RING,n);o->x0=x0;o->y0=y0;o->x1=x1;o->y1=y1;o->r=r;o->sw=MIN(n->sw,MIN(x1-x0,y1-y0)/2.f);setpaint(o,&n->str,op,x0,y0,x1-x0,y1-y0);o->opaque=0;if(ct){float e;o->ct=corners(n,bw,bh,o->sw,&e);o->r=e;if(failed)return;}bounds(o,x0,y0,x1,y1);}}
   if(n->clip)return;
   for(Node*c=n->first;c;c=c->next)emit(c,op);
 }
@@ -999,12 +1030,12 @@ static void soft_shadow(Node*n,Segs*g,float op,float a,float b,float c,float d,f
 static void radii(Node*n,float w,float h,float*r,float*room);
 enum{C_ROUND,C_SQUIRCLE,C_BEVEL,C_SCOOP,C_NOTCH};static void contour(Segs*g,int kind,float r,float sm,float room);
 SMALL
-static void outline(Node*n,float in,Segs*g){ // the box as one closed line, clockwise, moved inwards by `in`
+static void outline(Node*n,float in,Segs*g){ // the box as one closed line, clockwise, moved inwards by `in` (or outwards, below 0)
   float r[4],room[4];radii(n,n->w,n->h,r,room);float x=n->x,y=n->y,w=n->w,h=n->h;int par=n->corner<=C_SQUIRCLE,first=1;if(par){x+=in;y+=in;w-=2*in;h-=2*in;}if(w<=0||h<=0)return;
-  Segs o={0};for(int i=0;i<4&&!failed;i++){float R=par?MAX(r[i]-in,0):r[i];Segs c={0};if(R>0)contour(&c,n->corner,R,n->smooth,par?MAX(room[i]-in,R):MAX(room[i],R));int k=R>0?c.n:0;
+  Segs o={0};for(int i=0;i<4&&!failed;i++){float R=par&&r[i]>0?MAX(r[i]-in,0):r[i];Segs c={0};if(R>0)contour(&c,n->corner,R,n->smooth,par?MAX(room[i]-in,R):MAX(room[i],R));int k=R>0?c.n:0;
     for(int j=0;j<=k;j++){int q=i&1?k-j:j;float u=q?c.s[q-1].x1:k?c.s[0].x0:0,v=q?c.s[q-1].y1:k?c.s[0].y0:0,X=i==1||i==2?x+w-u:x+u,Y=i>1?y+h-v:y+v;if(first){o.x=X;o.y=Y;first=0;}else if(X!=o.x||Y!=o.y)seg(&o,X,Y);}}
   if(failed||!o.n)return;if(o.x!=o.s[0].x0||o.y!=o.s[0].y0)seg(&o,o.s[0].x0,o.s[0].y0);if(failed)return;
-  if(in>0&&!par){Seg*q=alloc(o.n*sizeof(Seg));if(failed)return;for(int i=0;i<o.n;i++){Seg a=o.s[i?i-1:o.n-1],b=o.s[i];float ax=a.x1-a.x0,ay=a.y1-a.y0,bx=b.x1-b.x0,by=b.y1-b.y0,l=sq(ax*ax+ay*ay),m=sq(bx*bx+by*by);float nx=-ay/l,ny=ax/l,mx=-by/m,my=bx/m,k=in/MAX(1+nx*mx+ny*my,.2f);q[i].x0=b.x0+(nx+mx)*k;q[i].y0=b.y0+(ny+my)*k;}
+  if(in!=0&&!par){Seg*q=alloc(o.n*sizeof(Seg));if(failed)return;for(int i=0;i<o.n;i++){Seg a=o.s[i?i-1:o.n-1],b=o.s[i];float ax=a.x1-a.x0,ay=a.y1-a.y0,bx=b.x1-b.x0,by=b.y1-b.y0,l=sq(ax*ax+ay*ay),m=sq(bx*bx+by*by);float nx=-ay/l,ny=ax/l,mx=-by/m,my=bx/m,k=in/MAX(1+nx*mx+ny*my,.2f);q[i].x0=b.x0+(nx+mx)*k;q[i].y0=b.y0+(ny+my)*k;}
     for(int i=0;i<o.n;i++){q[i].x1=q[(i+1)%o.n].x0;q[i].y1=q[(i+1)%o.n].y0;}o.s=q;}
   if(in>0){g->x=o.s[0].x0;g->y=o.s[0].y0;for(int i=o.n-1;i>=0;i--)seg(g,o.s[i].x0,o.s[i].y0);}else*g=o; // backwards: a hole
 }
@@ -1027,6 +1058,81 @@ static void layer(Node*n,Segs*o,Paint*pt,int im,float op,float h,u32*hist){ // o
   for(int i=0;i<nb;i++)q->bk[i+1]+=q->bk[i];q->bi=alloc(q->bk[nb]*4+4);int*at=alloc(nb*4+4);if(failed)return;cpy(at,q->bk,nb*4);
   for(int i=0;i<o->n;i++){Seg*s=o->s+i;BR for(int z=b0;z<=b1;z++)q->bi[at[z]++]=i;}
 }
+// ---------- pens: dashes, ends, corners, tips and a width that changes. Every piece is an outline that turns clockwise, so that they merge ----------
+typedef struct{Seg*s;float*at;int m,shut,cap,join,nt;const float*tap;float len,r;Segs*o;}Nib; // a line of m pieces; at: how far along each one starts
+static int shut(const Seg*s,int m){float dx=s[m-1].x1-s[0].x0,dy=s[m-1].y1-s[0].y0;return dx*dx+dy*dy<1e-4f;}
+static float half(Nib*b,float t){ // half of the width at that length
+  if(!b->nt)return b->r;while(t>b->len)t-=b->len;t=CLAMP(t/b->len,0,1)*(b->nt-1);int i=MIN((int)t,b->nt-2);t-=i;if(b->nt>2)t=t*t*(3-2*t);return b->r*(b->tap[i]+(b->tap[i+1]-b->tap[i])*t);
+}
+static void quill(Segs*o,float x0,float y0,float x1,float y1,float dx,float dy,float r0,float r1){ // a straight piece; dx,dy: its direction
+  o->x=x0+dy*r0;o->y=y0-dx*r0;seg(o,x1+dy*r1,y1-dx*r1);seg(o,x1-dy*r1,y1+dx*r1);seg(o,x0-dy*r0,y0+dx*r0);seg(o,x0+dy*r0,y0-dx*r0);
+}
+static void fan(Segs*o,float x,float y,float r,float a,float sw){ // a slice of a disc, from angle a, sw radians on
+  int n=1+(int)(CLAMP(4+r*2.5f*fine,12,64)*sw/(2*PI));o->x=x;o->y=y;for(int i=0;i<=n;i++){float t=a+sw*i/n;seg(o,x+r*fcos(t),y+r*fsin(t));}seg(o,x,y);
+}
+static void cap_(Nib*b,float x,float y,float dx,float dy,float r){ // the end of a line that was going towards dx,dy
+  if(r<=0)return;if(b->cap==CAP_ROUND)fan(b->o,x,y,r,fatan2(dy,dx)-PI/2,PI);else if(b->cap==CAP_SQUARE)quill(b->o,x,y,x+dx*r,y+dy*r,dx,dy,r,r);
+}
+static void dir(const Seg*s,float*x,float*y){float dx=s->x1-s->x0,dy=s->y1-s->y0,l=sq(dx*dx+dy*dy);*x=dx/l;*y=dy/l;}
+static void turn(Nib*b,const Seg*p,const Seg*q,float r){ // fills the outer side of the corner between two pieces
+  float ux,uy,vx,vy;dir(p,&ux,&uy);dir(q,&vx,&vy);float cr=ux*vy-uy*vx,co=ux*vx+uy*vy,x=p->x1,y=p->y1;if(r<=0||(co>0&&cr<1e-5f&&cr>-1e-5f))return;
+  float z=cr>0?r:-r,ax=uy*z,ay=-ux*z,bx=vy*z,by=-vx*z;if(z<0){float t=ax;ax=bx;bx=t;t=ay;ay=by;by=t;}
+  if(b->join==JOIN_ROUND&&co<.985f){float s=fatan2(ay,ax),e=fatan2(by,bx);if(e<s)e+=2*PI;fan(b->o,x,y,r,s,e-s);return;}
+  Segs*o=b->o;o->x=x;o->y=y;seg(o,x+ax,y+ay);if(b->join==JOIN_MITER&&co>-.875f)seg(o,x+(ax+bx)/(1+co),y+(ay+by)/(1+co));seg(o,x+bx,y+by);seg(o,x,y); // up to 4 widths long, as in SVG
+}
+static int place_at(Nib*b,float t){int lo=0,hi=b->m-1;while(lo<hi){int m=(lo+hi+1)/2;if(b->at[m]<=t)lo=m;else hi=m-1;}return lo;}
+static void piece(Nib*b,float f,float t,int caps){ // the line from f to t; caps: 1 at its start, 2 at its end. In a closed one t may go past the end
+  if(failed)return;if(b->shut&&f>=b->len){f-=b->len;t-=b->len;}float base=0,dx,dy;int i=place_at(b,f);const Seg*s=b->s+i;dir(s,&dx,&dy);float x=s->x0+dx*(f-b->at[i]),y=s->y0+dy*(f-b->at[i]),r=half(b,f);
+  if(t-f<1e-3f){if(caps){cap_(b,x,y,-dx,-dy,r);cap_(b,x,y,dx,dy,r);}return;}
+  if(caps&1)cap_(b,x,y,-dx,-dy,r);
+  for(int k=0;k<2*b->m+2&&!failed;k++){float e=MIN(t,base+b->at[i+1]);int n=1;if(b->nt)n+=(int)((e-f)/b->len*32*(b->nt-1));
+    for(int j=1;j<=n;j++){float q=f+(e-f)*j/n,X=s->x0+dx*(q-base-b->at[i]),Y=s->y0+dy*(q-base-b->at[i]),z=half(b,q);quill(b->o,x,y,X,Y,dx,dy,r,z);x=X;y=Y;r=z;}
+    int last=e>=t;if(!last&&++i==b->m){if(b->shut){i=0;base+=b->len;}else last=1;}
+    if(last){if(caps&2)cap_(b,x,y,dx,dy,r);return;}
+    turn(b,s,b->s+i,r);s=b->s+i;dir(s,&dx,&dy);x=s->x0;y=s->y0;f=e;}
+}
+static float tip(Nib*b,int kind,int back,float w,float u,float room){ // draws what ends a line, and says how much of the line it replaces
+  if(!kind)return 0;int e=back?0:b->m-1;float x=back?b->s[0].x0:b->s[e].x1,y=back?b->s[0].y0:b->s[e].y1,A=2.5f*w+5*u,to=MIN(A*.8f,b->len),z=back?to:b->len-to;int i=place_at(b,z);
+  float dx,dy;dir(b->s+i,&dx,&dy);dx=x-(b->s[i].x0+dx*(z-b->at[i]));dy=y-(b->s[i].y0+dy*(z-b->at[i]));float l=sq(dx*dx+dy*dy);if(l<1e-3f)return 0;dx/=l;dy/=l;Segs*o=b->o;
+  if(kind==TIP_ARROW){float h=A*.48f;o->x=x-dx*A+dy*h;o->y=y-dy*A-dx*h;float sx=o->x,sy=o->y;seg(o,x,y);seg(o,x-dx*A-dy*h,y-dy*A+dx*h);seg(o,x-dx*A*.8f,y-dy*A*.8f);seg(o,sx,sy);return MIN(A*.7f,room);}
+  if(kind==TIP_OPEN){float g=A*.8f,h=A*.6f;Seg q[2]={{x-dx*g+dy*h,y-dy*g-dx*h,x,y},{x,y,x-dx*g-dy*h,y-dy*g+dx*h}};l=sq(g*g+h*h);float at[3]={0,l,2*l};Nib c={q,at,2,0,b->cap,b->join,0,0,2*l,w/2,o};piece(&c,0,2*l,3);return 0;}
+  if(kind==TIP_DOT)disc(o,x,y,w+2.5f*u);else{float h=1.5f*w+3*u,k=w/2;quill(o,x-dx*k,y-dy*k,x+dx*k,y+dy*k,dx,dy,h,h);}return 0;
+}
+static void pen(Node*n,const Seg*s,int m,float w,float u,int join,Segs*o){ // strokes one line, w wide; u: how much one unit of dash= measures
+  static const Pen plain;const Pen*P=n->pen?n->pen:&plain;Nib b={.m=0,.nt=P->nt,.tap=P->tap,.r=w/2,.o=o,.cap=P->cap,.join=P->join?P->join:join,.shut=shut(s,m)};b.s=alloc(m*sizeof(Seg));b.at=alloc(m*4+4);if(failed)return;
+  float x=s->x0,y=s->y0;for(int i=0;i<m;i++){float dx=s[i].x1-x,dy=s[i].y1-y,l=sq(dx*dx+dy*dy);if(!(l>2e-3f))continue;b.at[b.m]=b.len;b.s[b.m++]=(Seg){x,y,s[i].x1,s[i].y1};b.len+=l;x=s[i].x1;y=s[i].y1;}
+  if(!b.m)return;b.at[b.m]=b.len;
+  float d[8],per=0;int nd=P->nd,all=nd&1?2*nd:nd,zero_=0;for(int i=0;i<nd;i++){d[i]=P->dash[i]<0?2*w:P->dash[i]*u;zero_|=d[i]<=0;}for(int i=0;i<all;i++)per+=d[i%nd];if(!(per>.05f)||!(b.len/per<5000))nd=0;
+  if(!b.cap)b.cap=nd&&!zero_?CAP_BUTT:CAP_ROUND; // a dash is as long as it says; a dot needs its round ends
+  if(b.shut){if(!nd){piece(&b,0,b.len,0);turn(&b,b.s+b.m-1,b.s,half(&b,0));return;}
+    // Dashes fit a whole number of times between one corner and the next, and every corner falls in the middle of one
+    float from=0,st=-1,first=0;for(int i=1;i<=b.m&&!failed;i++){float to=b.at[i];if(i<b.m){float ux,uy,vx,vy;dir(b.s+i-1,&ux,&uy);dir(b.s+i,&vx,&vy);if(ux*vx+uy*vy>.87f||to-from<per||b.len-to<per)continue;}
+      int N=MAX(1,rnd((to-from)/per));float k=(to-from)/(N*per);for(int j=0;j<N&&!failed;j++){float p=from+(to-from)*j/N,e=p+d[0]*k/2;if(st<0)first=e;else piece(&b,st,e,3);p=e;for(int q=1;q<all;q++){float v=d[q%nd]*k;if(!(q&1))piece(&b,p,p+v,3);p+=v;}st=p;}from=to;}
+    piece(&b,st,b.len+first,3);return;}
+  float z=b.len,a=0;if(P->tail)a=tip(&b,P->tail,1,w,u,z);if(P->tip)z-=tip(&b,P->tip,0,w,u,z);if(z<=a)return;int ca=P->tail==TIP_ARROW?0:1,cz=P->tip==TIP_ARROW?0:2;
+  if(!nd){piece(&b,a,z,ca|cz);return;}
+  int N=rnd((z-a-d[0])/per);float k=N>0?(z-a)/(N*per+d[0]):1,p=a;if(N<1)N=0; // it starts and ends with a whole dash
+  for(int j=0;j<=N&&!failed;j++){int last=N&&j==N;for(int q=0;q<(last?1:all);q++){float v=d[q%nd]*k,e=MIN(p+v,z);if(!(q&1)&&(last||p<z))piece(&b,MIN(p,z),e,(p<=a?ca:1)|(e>=z-.01f?cz:2));p+=v;}}
+}
+static void pens(Node*n,const Segs*g,const int*st,int ns,float w,float u,int join,Segs*o){ // every line of an outline; st: where each starts, or 0: each ends where it comes back to its start
+  if(st){for(int i=0;i<ns&&!failed;i++){int a=st[i],e=i+1<ns?st[i+1]:g->n;if(a<e)pen(n,g->s+a,e-a,w,u,join,o);}return;}
+  for(int a=0;a<g->n&&!failed;){int e=a+1;while(e<g->n&&(g->s[e-1].x1!=g->s[a].x0||g->s[e-1].y1!=g->s[a].y0)&&g->s[e].x0==g->s[e-1].x1&&g->s[e].y0==g->s[e-1].y1)e++;pen(n,g->s+a,e-a,w,u,join,o);a=e;}
+}
+static float inner_(Node*n,float room){int s=n->pen?n->pen->side:0;return n->sw<=0||!n->str.kind||s==SIDE_OUT?0:MIN(s==SIDE_CENTER?n->sw/2:n->sw,room);} // how far into its box a border goes
+static void boxpen(Node*n,Segs*k){ // the border of a box, when it is not the plain one
+  if(n->sw<=0||!n->str.kind)return;int s=n->pen->side,st=0;float w=n->sw;if(s<SIDE_CENTER)w=MIN(w,MIN(n->w,n->h)/2);Segs c={0};outline(n,s==SIDE_OUT?-w/2:s==SIDE_CENTER?0:w/2,&c);if(!failed&&c.n)pens(n,&c,&st,1,w,1,JOIN_MITER,k);
+}
+static void lettered(Node*n,const TL*l,int c,float lh,float base,float op,int under){ // the line around letters: outside goes under them, the other two over
+  int sd=n->pen&&n->pen->side?n->pen->side:SIDE_OUT;if(under?sd==SIDE_IN:sd==SIDE_OUT)return;const Sty*S=n->sty;GL*gl=n->gl;float size=n->efs,top=0;Segs g={0},k={0};u32 at;
+  int solid=op>=1;for(int s=0;s<n->ns;s++){const Paint*p=S[s].own?&S[s].fill:&n->fill;if(p->kind<4&&(S[s].own||!n->im))for(int i=0;i<p->n;i++)solid&=p->c[i]>>24==255;}
+  for(int i=0;i<c;i++){const TL*t=l+i;float ly=n->y+top*lh+base*t->k;top+=t->k;if(t->b<=t->a)continue;int rt=gl[t->a].fl>>5&1,m=t->b-t->a,*vo=0;float x=startx(n,t,rt);if(n->rtl||lvls(gl+t->a,m))vo=visual(gl+t->a,m,rt);
+    for(int z=0;z<m;z++){if(failed)return;GL*q=gl+t->a+(vo?vo[z]:z);Font*F=fonts+q->f;float v=EM(q),px=x+q->dx*v,py=ly-q->dy*v;if(!CT){px=ifl(px*4+.5f)/4.f;py=rnd(ly)-rnd(q->dy*v);} // where the drawn letter really is
+      if(q->g&&!(q->fl&1)&&!tints(F,q->g,&at)){use(F);gparts=64;glyph_segs(F,q->g,v,px,py,&g,0);}x+=q->adv*v+(q->fl&4?0:S[q->st].ls);}}
+  if(!g.n||failed)return;int body=under&&solid&&!(n->pen&&n->pen->nd);if(under&&sd==SIDE_CENTER&&!body)return;
+  if(body){float A=0;for(int i=0;i<g.n;i++){Seg*q=g.s+i;A+=(q->x0-n->x)*(q->y1-n->y)-(q->x1-n->x)*(q->y0-n->y);}for(int i=0;i<g.n;i++){Seg q=g.s[i];if(A<0)q=(Seg){q.x1,q.y1,q.x0,q.y0};k.x=q.x0;k.y=q.y0;seg(&k,q.x1,q.y1);}} // the whole letter in the colour of the line, below: contrast is then measured against it
+  if(!(under&&sd==SIDE_CENTER))pens(n,&g,0,0,sd==SIDE_CENTER?n->sw:2*n->sw,1,JOIN_ROUND,&k);if(CT&&!failed){mapsegs(&g);mapsegs(&k);}if(failed||!g.n)return;
+  Clip*up=curclip;if(sd==SIDE_IN||(under&&!solid))curclip=mask(&g,under);if(!failed)layer(n,&k,&n->str,0,op,n->tk*lh,0);curclip=up;
+}
 static Segs moved(Node*n,Segs*s,float*U,float*V){ // the outline of a shadow
   *U=0;*V=n->shy;if(CT){float cx=n->x+n->w/2,cy=n->y+n->h/2,X,Y;mapto(CT->m,cx,cy,&X,&Y);mapto(CT->m,cx,cy+n->shy,U,V);*U-=X;*V-=Y;}
   Segs m={0};m.n=s->n;m.s=alloc(s->n*sizeof(Seg));if(failed)return m;for(int i=0;i<s->n;i++){Seg t=s->s[i];m.s[i]=(Seg){t.x0+*U,t.y0+*V,t.x1+*U,t.y1+*V};}return m;
@@ -1043,19 +1149,20 @@ static void layers(Node*n,Segs*f,Segs*k,float op,int box){ // everything an elem
       Clip*up=curclip;if(box){curclip=mask(f,1);}if(failed)return;soft_shadow(n,&m,op,b[0]+U,b[1]+V,b[2]+U,b[3]+V,MAX(n->shb/2*z,.5f),0,0);curclip=up;}if(failed)return;} // like CSS, never seen through its own box
   if(n->bl>0&&f->n){Clip*up=curclip;curclip=mask(f,0);if(failed)return;Op*o=newop(O_BLUR,n);extent(f,b);o->rx=MIN(n->bl*z,250);o->ry=n->sat;o->from=from;o->solid=(u32)rnd(op*255);ibounds(o,b);curclip=up;}
   if(n->fill.kind)layer(n,f,&n->fill,0,op,n->h,0);if(n->im)layer(n,f,0,n->im,op,n->h,0);
-  int ins=0;for(Shade*q=n->sh;q;q=q->next)ins|=q->in;if(ins&&f->n&&s==f){Segs h=*f;if(box&&k->n){h=(Segs){0};outline(n,MIN(n->sw,MIN(n->w,n->h)/2),&h);if(CT&&!failed)mapsegs(&h);}insets(n,&h,op,z);}
+  int ins=0;for(Shade*q=n->sh;q;q=q->next)ins|=q->in;if(ins&&f->n&&s==f){Segs h=*f;if(box&&k->n){h=(Segs){0};outline(n,inner_(n,MIN(n->w,n->h)/2),&h);if(CT&&!failed)mapsegs(&h);}insets(n,&h,op,z);}
   if(n->clip&&n->first){if(!f->n)return;Clip*up=curclip;curclip=mask(f,0);for(Node*c=n->first;c&&!failed;c=c->next)emit(c,op);curclip=up;} // the border goes on top of clipped children
-  layer(n,k,&n->str,0,op,n->h,0);
+  Clip*up=curclip;if(n->pen&&n->pen->cut&&k->n){if(CT)mapsegs(n->pen->cut);if(failed)return;curclip=mask(n->pen->cut,n->pen->side==SIDE_OUT);}
+  layer(n,k,&n->str,0,op,n->h,0);curclip=up;
 }
 static void boxed(Node*n,float op){ // a box under a transform
-  Segs f={0},k={0};outline(n,0,&f);if(n->sw>0&&n->str.kind&&f.n){for(int i=0;i<f.n;i++){k.x=f.s[i].x0;k.y=f.s[i].y0;seg(&k,f.s[i].x1,f.s[i].y1);}float s=MIN(n->sw,MIN(n->w,n->h)/2);outline(n,s,&k);}if(!failed)layers(n,&f,&k,op,1);
+  Segs f={0},k={0};outline(n,0,&f);if(n->pen&&f.n)boxpen(n,&k);else if(n->sw>0&&n->str.kind&&f.n){for(int i=0;i<f.n;i++){k.x=f.s[i].x0;k.y=f.s[i].y0;seg(&k,f.s[i].x1,f.s[i].y1);}float s=MIN(n->sw,MIN(n->w,n->h)/2);outline(n,s,&k);}if(!failed)layers(n,&f,&k,op,1);
 }
 static void sweep(Segs*g,float cx,float cy,float rx,float ry,float a,float s,int go){ // from angle a, s degrees on, clockwise from the top; go: 0 starts there, 1 goes there first
   int m=CLAMP((int)((s<0?-s:s)/180*PI*sq(MAX(rx,ry)*fine)*2)+2,2,400);for(int i=0;i<=m;i++){float t=(a+s*i/m)*(PI/180),X=cx+rx*fsin(t),Y=cy-ry*fcos(t);if(i||go)seg(g,X,Y);else{g->x=X;g->y=Y;}}
 }
 static int arc(Node*n,Segs*g,int*starts){ // with a fill, a slice (or part of a ring: inner=); else only the line, inside the box as the border of a circle. Returns how many outlines
   int full,body=n->fill.kind||n->im||n->bl>0||n->clip||n->inner>0;float a=n->a0-360*(float)ifl(n->a0/360),s=n->a1-n->a0,rx=n->w/2,ry=n->h/2,cx=n->x+rx,cy=n->y+ry,R=MIN(rx,ry);if(s<0)s-=360*(float)ifl(s/360);if(s<=0||R<=0)return 0;full=s>=359.99f;if(full)s=360;starts[0]=0;
-  if(!body){n->sw=MIN(n->sw,R);rx-=n->sw/2;ry-=n->sw/2;sweep(g,cx,cy,rx,ry,a,s,0);return 1;}
+  if(!body){int sd=n->pen?n->pen->side:0;float in=n->sw/2;if(sd<SIDE_CENTER){n->sw=MIN(n->sw,R);in=n->sw/2;}else in=sd==SIDE_OUT?-in:0;rx-=in;ry-=in;sweep(g,cx,cy,rx,ry,a,s,0);return 1;}
   if(full){sweep(g,cx,cy,rx,ry,a,s,0);if(n->inner<=0)return 1;starts[1]=g->n;sweep(g,cx,cy,rx*n->inner,ry*n->inner,a+s,-s,0);return 2;}
   sweep(g,cx,cy,rx,ry,a,s,0);float X=g->n?g->s[0].x0:0,Y=g->n?g->s[0].y0:0;if(n->inner>0)sweep(g,cx,cy,rx*n->inner,ry*n->inner,a+s,-s,1);else seg(g,cx,cy);seg(g,X,Y);return 1;
 }
@@ -1087,7 +1194,11 @@ static void path_op(Node*n,float op){
     pc=C;}
   if(failed||dry||!g.n)return;Segs f={0},o={0};int kids_=n->clip&&n->first;
   if(n->fill.kind||n->im||kids_||n->bl>0)for(int i=0;i<ns;i++){int a=starts[i],b=i+1<ns?starts[i+1]:g.n;if(a==b)continue;for(int j=a;j<b;j++){f.x=g.s[j].x0;f.y=g.s[j].y0;seg(&f,g.s[j].x1,g.s[j].y1);}if(f.x!=g.s[a].x0||f.y!=g.s[a].y0)seg(&f,g.s[a].x0,g.s[a].y0);}
-  if(n->sw>0&&n->str.kind){float r=n->sides?n->sw/2:n->sw*k/2;for(int j=0;j<g.n;j++){Seg s=g.s[j];float dx=s.x1-s.x0,dy=s.y1-s.y0,l=sq(dx*dx+dy*dy);if(l<1e-5f)continue;dx*=r/l;dy*=r/l;
+  if(n->sw>0&&n->str.kind&&n->pen){float u=n->sides?1:k,w=n->sw*u;int sd=n->pen->side,cut=(sd==SIDE_IN||sd==SIDE_OUT)&&!(n->sides==1&&!(n->fill.kind||n->im||n->bl>0||n->clip||n->inner>0));
+    for(int i=0;i<ns&&cut;i++){int a=starts[i],b=i+1<ns?starts[i+1]:g.n;if(a<b&&!shut(g.s+a,b-a))cut=0;} // an open line has no inside
+    if(cut){Segs*c=n->pen->cut=alloc(sizeof(Segs));if(failed)return;zero(c,sizeof*c);c->s=alloc(g.n*sizeof(Seg));if(failed)return;c->n=c->cap=g.n;cpy(c->s,g.s,g.n*sizeof(Seg));}
+    pens(n,&g,starts,ns,cut?2*w:w,u,JOIN_ROUND,&o);}
+  else if(n->sw>0&&n->str.kind){float r=n->sides?n->sw/2:n->sw*k/2;for(int j=0;j<g.n;j++){Seg s=g.s[j];float dx=s.x1-s.x0,dy=s.y1-s.y0,l=sq(dx*dx+dy*dy);if(l<1e-5f)continue;dx*=r/l;dy*=r/l;
       o.x=s.x0+dy;o.y=s.y0-dx;seg(&o,s.x1+dy,s.y1-dx);seg(&o,s.x1-dy,s.y1+dx);seg(&o,s.x0-dy,s.y0+dx);seg(&o,s.x0+dy,s.y0-dx);
       // round join only where the direction really turns; round caps at the ends
       int cap=1;if(j+1<g.n&&g.s[j+1].x0==s.x1&&g.s[j+1].y0==s.y1){Seg t=g.s[j+1];float ex=t.x1-t.x0,ey=t.y1-t.y0,m=sq(ex*ex+ey*ey);cap=m<1e-5f||(dx*ex+dy*ey)/(r*m)<.985f;if(!cap){float c=dx*ey-dy*ex,q=(c>0?r:-r)/m,z=c>0?1:-1,ax=dy*z,ay=-dx*z,bx=ey*q,by=-ex*q;if(c<0){float t=ax;ax=bx;bx=t;t=ay;ay=by;by=t;} // small turn: fill the wedge
