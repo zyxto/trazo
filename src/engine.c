@@ -90,7 +90,10 @@ static void mf1(float v){int t=rnd(v*10);if(t<0){mc('-');t=-t;}mi(t/10);if(t%10)
 // Errors in a design are collected, so that they can all be mended in one go. The same one is said once, however many times `each` repeats it.
 #define MAXERR 20
 static int nerr,errl; // how many, and the line of the last one
-LEAN void cut(const char*s,int n,int max){int k=MIN(n,max);while(k<n&&k&&((u8)s[k]&0xc0)==0x80)k--;msn(s,k);if(k<n)ms("..");}
+// Values given from outside (-v, -D) are data: the signs that mean something in a design travel in them as bytes 1 to 6, and turn back into themselves when shown
+static const char marks_[]="\"{}|\\$";
+static int unmark(int c){return c>0&&c<7?marks_[c-1]:c;}
+LEAN void cut(const char*s,int n,int max){int k=MIN(n,max);while(k<n&&k&&((u8)s[k]&0xc0)==0x80)k--;for(int i=0;i<k;i++)mc(s[i]=='\n'?' ':unmark(s[i]));if(k<n)ms("..");}
 LEAN void err_(int line,const char*a,const char*s,int n,const char*pre,const char*hint,int hn,const char*post){
   if(failed)return;errl=line;u32 at=msgn;ms("error L");mi(line);mc(' ');ms(a);if(s){ms(" \"");cut(s,n,60);mc('"');}if(hint){ms(pre);msn(hint,hn);ms(post);}mc('\n');
   for(u32 i=0;i<at;){u32 e=i;while(msg[e]!='\n')e++;if(e-i==msgn-at-1){u32 k=0;while(k<e-i&&msg[i+k]==msg[at+k])k++;if(k==e-i){msgn=at;return;}}i=e+1;}
@@ -265,7 +268,7 @@ SMALL
 // ---------- document ----------
 enum{T_BOX,T_ROW,T_GRID,T_TEXT,T_PATH,T_IMG};
 typedef struct{const u8*d;u32 n;int w,h,kind,alpha,gen;}Img;
-static Img imgs[64];static char iname[64][32];static int nimg,igen;
+static Img imgs[64];static char iname[64][32];static int nimg,igen;static u32 iseen[64],design; // iseen: the last design that used it; ~0: it stays
 typedef struct{float v;u8 k;}Track; // k: 0 pixels, 1 share of the free space, 2 to content
 enum{A_START,A_CENTER,A_END,A_STRETCH,A_BETWEEN,A_LEFT,A_RIGHT};
 #define AUTO -1.f
@@ -282,8 +285,8 @@ typedef struct Shade{struct Shade*next;float y,b;u32 c;int in;}Shade; // the las
 static Node*root,*nodes[20000];static int nn;
 typedef struct{const char*p;int n,ind,no;}Ln;
 static Ln*L;static int nl;
-typedef struct{const char*k;int kn;const char*v;int vn;}Var;
-static Var vars[64];static int nv;
+typedef struct{const char*k;int kn;const char*v;int vn;u8 out,warn,used,quoted;}Var; // out: given from outside; quoted: the let that it replaces is a "string"
+static Var vars[256+64];static int nv,nout; // the ones from outside go first, and stay from one design to the next
 typedef struct{const char*a[9];int n[9],c;}Env;
 static struct{const char*k;int kn,li;}defs[64];static int nd,steps; // components, and how many lines were carried out
 
@@ -560,6 +563,9 @@ static int*braces(const char*s,int n){ // for each { that has a | and its }: whe
   while(cur){m[cur-1]=0;cur=up[cur-1];}return m;
 }
 static int differ(const void*a,const void*b,int n){for(int i=0;i<n;i++)if(((const u8*)a)[i]!=((const u8*)b)[i])return 1;return 0;}
+static int named(const Var*v,const char*s){ // does s start with this name? Capitals count, but not for a name from outside
+  for(int i=0;i<v->kn;i++){int a=s[i],b=v->k[i];if(a!=b&&!(v->out&&(a|32)==(b|32)&&(a|32)>='a'&&(a|32)<='z'))return 0;}return 1;}
+static int mark(int c){for(int i=0;i<6;i++)if(c==marks_[i])return i+1;return c>=0&&c<32&&c!='\n'?' ':c;}
 static int hasbrace(const char*s,int n){for(int i=0;i<n;i++)if(s[i]=='{')return 1;return 0;}
 static void shape(Node*n){ // utf-8 -> positioned glyphs, one paragraph at a time
   int sl=n->sl,cap=sl*3+16;n->gl=alloc(cap*sizeof(GL));u32*cp=alloc(sl*4+4);u8*t=alloc(sl*4+8),*st=t+3*sl;if(failed)return;const u8*p=(const u8*)n->s,*e=p+sl;int k=0,c=0,fl=0;
@@ -569,7 +575,7 @@ static void shape(Node*n){ // utf-8 -> positioned glyphs, one paragraph at a tim
       if(*p=='{'&&m[i]){if(d==16||ns==256){err(n->line,d==16?"styles nested too deep":"too many styles in one text",0,0);break;}
         Sty*s=S+ns;*s=S[cur];if(s->bi<0)s->bi=cur;if(s->di<0)s->di=cur;s->s=n->s+i+1;s->sl=m[i]-i-1;const char*a=n->s+m[i]+1,*b=n->s+m[m[i]];while(a<b){while(a<b&&*a==' ')a++;const char*w=a;while(a<b&&*a!=' ')a++;if(a>w)styled(n,s,w,a-w);}if(failed)return;
         int j=0;while(j<ns&&differ(S+j,s,offsetof(Sty,deco)+1))j++;ns+=j==ns;up[d].bar=m[i];up[d++].was=cur;cur=j;p++;continue;}}
-    if(!end){u=*p++;int x=u<0x80?0:u<0xc0?0:u<0xe0?1:u<0xf0?2:3;if(u>=0x80&&!x)u=0xfffd;else if(x){u&=0x3f>>x;while(x--&&p<e&&(*p&0xc0)==0x80)u=u<<6|(*p++&63);if(u>0x10ffff)u=0xfffd;}if(u=='\\'&&p<e){if(*p=='n'){p++;u='\n';}else if(*p=='{'||*p=='}')u=*p++;}}
+    if(!end){u=*p++;int x=u<0x80?0:u<0xc0?0:u<0xe0?1:u<0xf0?2:3;if(u>=0x80&&!x)u=0xfffd;else if(x){u&=0x3f>>x;while(x--&&p<e&&(*p&0xc0)==0x80)u=u<<6|(*p++&63);if(u>0x10ffff)u=0xfffd;}if(u<7)u=unmark(u);else if(u=='\\'&&p<e){if(*p=='n'){p++;u='\n';}else if(*p=='{'||*p=='}')u=*p++;}}
     if(end||u=='\n'){if(c)k+=para(S,st,cp,c,n->gl+k,cap-k-1,&fl,t,t+sl,t+2*sl);if(end)break;if(k<cap)n->gl[k++]=(GL){.fl=2};c=0;}else{st[c]=cur;cp[c++]=u;}}
   n->miss=fl;n->ng=k;for(int i=0;i<k&&!n->rtl;i++)n->rtl=n->gl[i].fl>>5&1;
   n->ns=ns;n->sty=alloc(ns*sizeof(Sty));if(nlack)n->lack=alloc(4*nlack+4);if(failed)return;cpy(n->sty,S,ns*sizeof(Sty));if(nlack){cpy(n->lack,lack,4*nlack);n->lack[nlack]=0;}
@@ -590,11 +596,13 @@ static int stmt(int li,Node*par,Env*env,int depth){
   const char*p=ln->p,*e=p+ln->n;int has=0;for(const char*q=p;q<e;q++)has|=*q=='$';
   if(has){char*b=alloc(ln->n+4096);if(failed)return nl;char*o=b,*oe=b+ln->n+4000;int in=0;while(p<e){if(*p=='$'&&p+1<e){const char*v=0;int vn=0,sk=0;
         if(p[1]>='1'&&p[1]<='9'){int i=p[1]-'1';sk=2;if(env&&i<env->c){v=env->a[i];vn=env->n[i];}else v="";}
-        else{int best=-1;for(int i=0;i<nv;i++){int m=1;for(int j=0;j<vars[i].kn;j++)if(p+1+j>=e||p[1+j]!=vars[i].k[j]){m=0;break;}if(m&&(best<0||vars[i].kn>=vars[best].kn))best=i;}if(best>=0){v=vars[best].v;vn=vars[best].vn;sk=1+vars[best].kn;if(in&&vn>1&&*v=='"'){int k=1;while(v[k]!='"'&&k<vn-1)k++;if(k==vn-1&&v[k]=='"'){v++;vn-=2;}}}} // let NAME "words", used inside other quotes
+        else{int best=-1;for(int i=0;i<nv;i++)if(vars[i].kn<e-p&&named(vars+i,p+1)&&(best<0||vars[i].kn>=vars[best].kn))best=i;if(best>=0){v=vars[best].v;vn=vars[best].vn;sk=1+vars[best].kn;vars[best].used=1;
+          if(vars[best].out){int w=!in&&vars[best].quoted;if(o+vn+2>oe){err(no,"line too long",0,0);return end;}if(w)*o++='"';for(int i=0;i<vn;i++)*o++=mark(v[i]);if(w)*o++='"';p+=sk;continue;}
+          if(in&&vn>1&&*v=='"'){int k=1;while(v[k]!='"'&&k<vn-1)k++;if(k==vn-1&&v[k]=='"'){v++;vn-=2;}}}} // let NAME "words", used inside other quotes
         if(v){if(o+vn>oe){err(no,"line too long",0,0);return end;}cpy(o,v,vn);o+=vn;p+=sk;continue;}}
       if(o>=oe)break;in^=*p=='"';*o++=*p++;}p=b;e=o;ap=((u32)((u8*)o-arena)+63)&~63u;}
   const char*w=p;while(p<e&&*p!=' ')p++;int wn=p-w;
-  if(eq(w,wn,"let")){while(p<e&&*p==' ')p++;const char*k=p;while(p<e&&*p!=' ')p++;int kn=p-k;while(p<e&&*p==' ')p++;int i=0;while(i<nv&&(vars[i].kn!=kn||differ(vars[i].k,k,kn)))i++;if(i==64)err(no,"too many names",0,0);else if(kn){vars[i]=(Var){k,kn,p,(int)(e-p)};nv=MAX(nv,i+1);}return li+1;}
+  if(eq(w,wn,"let")){while(p<e&&*p==' ')p++;const char*k=p;while(p<e&&*p!=' ')p++;int kn=p-k;while(p<e&&*p==' ')p++;int i=0;while(i<nv&&(vars[i].kn!=kn||!named(vars+i,k)))i++;if(i==nout+64)err(no,"too many names",0,0);else if(i<nout){vars[i].used=1;int q=0;for(const char*c=p;c<e;c++)q+=*c=='"';vars[i].quoted=q==2&&*p=='"'&&e[-1]=='"';}else if(kn){vars[i]=(Var){k,kn,p,(int)(e-p)};nv=MAX(nv,i+1);}return li+1;}
   if(eq(w,wn,"def"))return end;
   if(eq(w,wn,"each")){if(depth>24){fatal(no,"nested too deep");return nl;}
     while(p<e){while(p<e&&*p==' ')p++;if(p>=e)break;Env v={0};p=item(p,e,&v);if(failed)return nl;block(li+1,ind+1,par,&v,depth+1);if(failed)return nl;}
@@ -628,7 +636,7 @@ static int block(int li,int mini,Node*par,Env*env,int depth){
   return li;
 }
 static void parse(const char*s,int n){
-  int c=1;for(int i=0;i<n;i++)c+=s[i]=='\n';L=alloc(c*sizeof(Ln));if(failed)return;nl=0;nv=0;nn=0;root=0;root=mk(T_BOX,0,1);if(failed)return;
+  int c=1;for(int i=0;i<n;i++)c+=s[i]=='\n';L=alloc(c*sizeof(Ln));if(failed)return;nl=0;nv=nout;for(int i=0;i<nv;i++)vars[i].used=vars[i].quoted=0;nn=0;root=0;root=mk(T_BOX,0,1);if(failed)return;
   root->dw=1200;root->dh=630;root->fill.kind=1;root->fill.n=1;root->fill.c[0]=0xffffffff;
   int no=0;for(int i=0;i<n;){int b=i;while(i<n&&s[i]!='\n')i++;int e=i++;no++;while(e>b&&(s[e-1]==' '||s[e-1]=='\r'||s[e-1]=='\t'))e--;int in=0;while(b<e&&(s[b]==' '||s[b]=='\t')){in+=s[b]=='\t'?2:1;b++;}
     if(b==e||(s[b]=='/'&&b+1<e&&s[b+1]=='/'))continue;L[nl++]=(Ln){s+b,e-b,in,no};}
@@ -1478,13 +1486,30 @@ __attribute__((used)) EXPORT(addfont) int PUB(tz_font)(const char*name,int nl_,c
   #endif
   zero(pkey,sizeof pkey);gclear();return 0;
 }
+#ifndef __wasm__
+static const u8*gone;static u32 gonen;
+const u8*PUB(tz_gone)(u32*n){*n=gonen;return gone;} // the bytes that the last picture took the place of, which nobody reads any more
+#endif
 // Adds (or replaces) a picture for @NAME. The bytes must stay in place. 0 ok, 1 damaged or unknown, 2 unsupported kind (WebP, HEIC, GIF), 3 bad name or no room
 __attribute__((used)) EXPORT(addimage) int PUB(tz_img)(const char*name,int nl_,const u8*d,u32 len){
   if(nl_<1||nl_>31||*name=='.')return 3;for(int i=0;i<nl_;i++){char c=name[i];if(!((c>='a'&&c<='z')||(c>='A'&&c<='Z')||(c>='0'&&c<='9')||c=='_'||c=='-'||c=='.'))return 3;}
-  int i=0;while(i<nimg&&!eq(name,nl_,iname[i]))i++;if(i>=64)return 3;ImgInfo f;int r=img_info(d,len,&f);if(r)return r;pools();imgs[i]=(Img){d,len,f.w,f.h,f.kind,f.alpha,++igen};zero(iname[i],32);cpy(iname[i],name,nl_);if(i==nimg)nimg++;return 0;
+  int i=0;while(i<nimg&&!eq(name,nl_,iname[i]))i++;
+  #ifndef __wasm__
+  gone=0;if(i>=64)for(int k=0;k<64;k++)if(iseen[k]<design&&(i>=64||iseen[k]<iseen[i]))i=k; // full: the one that has gone longest without being used
+  #endif
+  if(i>=64)return 3;ImgInfo f;int r=img_info(d,len,&f);if(r)return r;pools();
+  #ifndef __wasm__
+  if(i<nimg){gone=imgs[i].d;gonen=imgs[i].n;}
+  #endif
+  iseen[i]=~0u;imgs[i]=(Img){d,len,f.w,f.h,f.kind,f.alpha,++igen};zero(iname[i],32);cpy(iname[i],name,nl_);if(i==nimg)nimg++;return 0;
 }
+// Gives a value to a name of the design, in place of what its let says. kn=0 forgets them all. warn: the report says so if the design does not use it.
+// Name and value must stay in place. Its number, or -1 if there are too many
+__attribute__((used)) EXPORT(setvalue) int PUB(tz_value)(const char*k,int kn,const char*v,int vn,int warn){
+  if(!kn){nout=0;return 0;}Var x={k,kn,v,vn,1,warn};int i=0;while(i<nout&&(vars[i].kn!=kn||!named(&x,vars[i].k)))i++;if(i==256)return -1;vars[i]=x;nout=MAX(nout,i+1);return i;}
+__attribute__((used)) EXPORT(unused) int PUB(tz_unused)(int i){return i<nout&&!vars[i].used;} // was the value number i of no use to the last design?
 EXPORT(imginfo) int PUB(tz_iinfo)(int i,int k){return i<0||i>=nimg?0:k?imgs[i].h:imgs[i].w;}
-static int findimg(const char*p,int n){for(int t=0;t<2;t++){for(int i=0;i<nimg;i++)if(eq(p,n,iname[i]))return i;
+static int findimg(const char*p,int n){for(int t=0;t<2;t++){for(int i=0;i<nimg;i++)if(eq(p,n,iname[i])){if(t||iseen[i]!=~0u)iseen[i]=design;return i;}
     #ifndef __wasm__
     if(!finder||t||finder(p,n))return -1;
     #else
@@ -1492,7 +1517,7 @@ static int findimg(const char*p,int n){for(int t=0;t<2;t++){for(int i=0;i<nimg;i
     #endif
   }return -1;}
 static int prepare(const char*s,int n){
-  ap=0;msgn=0;failed=0;nerr=0;nop=0;curclip=0;CT=0;fine=1;xfn=0;builtin();if(resn>RESMAX/2||rescn>100)resn=rescn=0;int had=resn;
+  design++;ap=0;msgn=0;failed=0;nerr=0;nop=0;curclip=0;CT=0;fine=1;xfn=0;builtin();if(resn>RESMAX/2||rescn>100)resn=rescn=0;int had=resn;
   if(!tabs_ok)tables();if(gcp>GFIRST/2||gtn>GT/2||gfull)gclear();int used=gtn;
   parse(s,n);if(failed)goto bad;W=(int)root->dw;H=(int)root->dh;
   if(W<1||H<1||W>8192||H>8192||(u32)W*H>MAXPX){err(root->line,"canvas size out of range",0,0);}
@@ -1534,12 +1559,15 @@ static void quote(Node*n){quotes(n->s,n->sl);}
 static void quoted(Node*n,int st){if(st)quotes(n->sty[st].s,n->sty[st].sl);else quote(n);}
 static void mu(u32 c){if(c<0x80){mc(c);return;}int n=c<0x800?1:c<0x10000?2:3;mc((char)(0xff00>>(n+1)|c>>6*n));while(n--)mc(0x80|(c>>6*n&63));}
 static int nwarn;
+static int letter(int c){return c=='_'||c<0||c>127||((c|32)>='a'&&(c|32)<='z');}
 static void w_(Node*n,const char*s){nwarn++;ms("warn L");mi(n->line);mc(' ');ms(s);}
 __attribute__((used)) EXPORT(report) char*PUB(tz_report)(int boxes){
   if(failed){msg[msgn]=0;return msg;}nwarn=0;msgn=0;
   if(gfull){nwarn++;ms("warn L1 letters missing: too many or too large\n");}
+  for(int i=0;i<nout;i++)if(vars[i].warn&&!vars[i].used){nwarn++;ms("warn L1 value not used");quotes(vars[i].k,vars[i].kn);Hint h=hint(vars[i].k,vars[i].kn);for(int j=nout;j<nv;j++)try_(&h,vars[j].k,vars[j].kn,vars[j].k,vars[j].kn);if(h.s){ms(", did you mean ");msn(h.s,h.sn);mc('?');}mc('\n');}
   for(int i=1;i<nn;i++){Node*n=nodes[i];Node*p=n->par;
-    if(n->type==T_TEXT){float need=n->shx-n->w,th=n->tk*n->efs*n->lh;
+    if(n->type==T_TEXT){if(nout)for(int j=0;j+1<n->sl;j++)if(n->s[j]=='$'&&letter(n->s[j+1])){int k=1;while(j+k<n->sl&&(letter(n->s[j+k])||(n->s[j+k]>='0'&&n->s[j+k]<='9')))k++;w_(n,"no value for");quotes(n->s+j,k);mc('\n');}
+      float need=n->shx-n->w,th=n->tk*n->efs*n->lh;
       if(need>1.5f){w_(n,"text-overflow-x +");mi(icl(need));ms("px");quote(n);mc('\n');}
       if(!n->abs&&p){float bot=n->y+th-(p->y+p->h-p->pad[2]);if(bot>1.5f){w_(n,"text-overflow-y +");mi(icl(bot));ms("px past L");mi(p->line);quote(n);mc('\n');}}
       if(n->efs<n->fs*.6f){w_(n,"fit shrank text ");mf1(n->fs);ms("->");mf1(n->efs);quote(n);mc('\n');}

@@ -35,13 +35,16 @@ at=x,y   out of flow, from the parent's corner; r20,b20 from right/bottom; c,c c
 An ornament that follows the size of its box goes inside it, first: col *x* at=0,0 skew=-20 $brand, and then the text
 text only: left|center|right  lh=1.2  ls=-1  mono|serif|font=NAME  bal (even lines)  fit=2 (shrink to 2 lines)
 let brand #ff5a1f      then $brand anywhere, inside strings too: let name "Ana Paz", text "Hi {$name|w=800}"
+let also gives the sample of a value that comes from outside. Design with it, then: trazo -v name="Luis Sosa" in.tz out.png
+One picture per row of a table: trazo -D people.csv in.tz 'out/$name.png' (single quotes; or -d outdir). The first row has the names; capitals do not matter, spaces become _
+Those values are plain text: quotes, {}, | and \ in them are drawn as they are. Use them in quotes, text "$name", or bare for a colour or a photo: col $colour, img @$photo. Lengths vary: add fit= or lines=
 Built in: Latin letters of all Europe and Vietnamese, arrows, ✓ ✗ ★ ● ▲ ≈ ≤ ∞, currencies; mono has box-drawing lines. Emoji need a font too
 Arabic, Hebrew, Thai...: just write them. More fonts, for font=NAME and for letters the others lack: -f file.ttf, -f folder/, -f system (those installed) or -f NAME=file.ttf. Right-to-left text aligns right by itself.
 each "A|1" "B|2"       repeats its children, $1..$9 = fields
 def card               a component: its elements go below, indented, with $1..$9. Use it as an element: card "Fast|2 ms" or card "Fast" "2 ms". It takes data only, no children or attributes
 // comment
 Run: trazo in.tz out.png (- = stdin or stdout). It prints every error and warning with its line; -b adds the box of each element: x,y WxH. Fix and run again until it says 0 warnings.
-Warnings: overflows L4 by 30,0 (px wider, taller than its parent, line 4), text-overflow-x or -y, text-overlap, off-canvas, contrast 2<4.5 (has 2, needs 4.5), tiny-text (under 11px), fit shrank text, low-res (photo enlarged too much), missing-glyph
+Warnings: overflows L4 by 30,0 (px wider, taller than its parent, line 4), text-overflow-x or -y, text-overlap, off-canvas, contrast 2<4.5 (has 2, needs 4.5), no value for "$x", tiny-text (under 11px), fit shrank text, low-res (photo enlarged too much), missing-glyph
 Example:
 canvas 800x400 #0b1020>#1b2450@160 pad=48 gap=20
 text "Ship it" 72 w=800 white ls=-2

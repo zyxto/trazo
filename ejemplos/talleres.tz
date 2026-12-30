@@ -1,0 +1,23 @@
+// Un diseño y una tabla: una imagen por cada fila de talleres.csv
+//   trazo -i fotos -D ejemplos/talleres.csv ejemplos/talleres.tz 'out/talleres/$titulo.png'
+// Estos valores son de muestra. Los de la tabla ocupan su lugar.
+let titulo "El título del taller"
+let dia "1"
+let mes "ENE"
+let hora "18 h"
+let lugar "Sala chica"
+let precio "$ 0"
+let foto cafe.jpg
+let color #10201d
+canvas 800x800 $color pad=48
+col *x400 r=200,200,20,20 @$foto
+col at=48,48 pad=14,24 r=0,0,44,0 $color align=center
+  text "$dia" 112 w=800 white lh=.95 ls=-4
+  text "$mes" 25 w=800 white ls=5
+spacer
+text "$titulo" 78 *x_ serif white lh=1 ls=-.5 fit=2 bal
+spacer
+row align=center gap=20
+  text "{$hora|w=800}  $lugar" 25 *x_ white lines=1
+  row pad=10,22 r=30 white
+    text "$precio" 25 w=800 $color

@@ -78,7 +78,24 @@ nav a:not([aria-current]):hover{background:var(--bench);color:var(--ink)}
 .box b{position:absolute;left:-2px;bottom:100%;padding:1px 7px;background:var(--mark);color:var(--ink);font:600 12px/18px var(--ui);white-space:nowrap}
 .box b.in{bottom:auto;top:0}
 .foot{display:flex;align-items:center;gap:14px;padding:8px 16px;color:var(--mat-text);background:#0003;flex-wrap:wrap}
-.foot .btn{margin-left:auto;padding:4px 11px;background:none;border-color:#ffffff55;color:#fff}
+.foot span{margin-right:auto}.foot .btn{padding:4px 11px;background:none;border-color:#ffffff55;color:#fff}
+
+.vform{display:flex;flex-wrap:wrap;gap:10px;align-items:end}.vform label{flex:1 1 130px;min-width:0;color:var(--soft)}.vform label+label{flex-grow:2}.vform input{display:block;width:100%;margin-top:3px;padding:7px 10px;border:1px solid var(--line);border-radius:6px;color:var(--ink)}
+.var{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;padding:9px 0;border-bottom:1px solid var(--line)}.var label{flex:1 1 100%;display:flex;align-items:center;gap:10px;min-width:0}.var b{flex:0 1 auto;min-width:92px;max-width:45%;overflow:hidden;color:#6a3fa0;font:600 14px var(--code);text-overflow:ellipsis}.var input{flex:1;min-width:0;padding:7px 10px;border:1px solid var(--line);border-radius:6px}
+.var small{flex:1;color:var(--soft);font-size:13px}.var .btn{padding:4px 10px}#vcmd code{white-space:pre-wrap;overflow-wrap:anywhere}#vnote:empty{display:none}
+
+/* table of data */
+.data{flex:none;display:flex;flex-direction:column;max-height:40%;background:var(--panel);border-top:1px solid var(--line)}
+.dbar{display:flex;align-items:center;gap:8px;padding:8px 14px;flex-wrap:wrap}.dbar b{font-size:15px}.dbar span{margin-right:auto;color:var(--soft)}.dbar .btn{padding:4px 11px}
+.grid{overflow:auto;min-height:0}
+.grid table{border-collapse:separate;border-spacing:0;min-width:100%}
+.grid th{position:sticky;top:0;z-index:1;padding:5px 10px;background:var(--bench);border-block:1px solid var(--line);color:#6a3fa0;font:600 13px/1.4 var(--code);text-align:left;white-space:nowrap}
+.grid th.off{color:var(--soft);font-weight:400;text-decoration:line-through}
+.grid td{padding:0;border-bottom:1px solid var(--line)}.grid tr.on td{background:#fff3c4}
+.grid input{width:100%;padding:6px 10px;border:0;background:none;font-size:14px}
+.grid td button{width:100%;min-width:34px;padding:6px 8px;border:0;background:none;color:var(--soft);font-size:14px}.grid td button:hover{background:var(--bench);color:var(--ink)}.grid tr.on button{color:var(--ink);font-weight:700}
+.grid p{margin:0;padding:8px 14px;color:var(--soft);font-size:13px}.grid code{font:12px var(--code);color:var(--ink);overflow-wrap:anywhere}
+.many{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 
 /* guide */
 .tabs{display:flex;gap:4px;padding:12px 22px;border-bottom:1px solid var(--line)}
@@ -146,17 +163,17 @@ dialog.side{width:max(360px,41.67vw);margin:0 auto 0 0;border-right:1px solid va
 #syslist button{display:block;width:100%;padding:6px 10px;border:0;background:none;text-align:left}#syslist button:hover{background:var(--bench)}
 #said{position:fixed;left:50%;bottom:26px;z-index:9;max-width:min(560px,92vw);padding:10px 16px;border-radius:6px;background:var(--ink);color:#fff;translate:-50% 0;white-space:pre-line}
 dialog #said{position:sticky;left:auto;translate:none;margin:0 22px}
-body.over::after{content:"Suelta aquí fuentes .ttf, fotos o un diseño .tz";position:fixed;inset:0;z-index:10;display:grid;place-items:center;background:#1d4b44e6;color:#fff;font-size:24px;font-weight:600}
+body.over::after{content:"Suelta aquí fuentes .ttf, fotos, una tabla .csv o un diseño .tz";position:fixed;inset:0;z-index:10;display:grid;place-items:center;background:#1d4b44e6;color:#fff;font-size:24px;font-weight:600}
 
 @media(max-width:860px){
 #files .dhead{height:0;padding:0;border:0;z-index:3;align-items:flex-start}#files .dhead h2{display:none}#files .dhead .btn{margin:10px 14px 0 auto;padding:6px 11px}
 .asset .use{flex-basis:110px;gap:8px;padding:5px 4px}.asset img,.asset i{width:44px}.asset img{height:33px}.asset .btn{padding:4px 8px;font-size:14px}
-#files .tabs{top:0;padding:10px 12px}#files .tabs button{padding:7px 10px}#files .dbody{padding:14px 14px 30px}
+#files .tabs{top:0;gap:0;padding:10px 100px 10px 8px;overflow-x:auto;scrollbar-width:none}#files .tabs button{flex:none;padding:7px 8px;font-size:14px}#files .dbody{padding:14px 14px 30px}
   header{gap:10px;padding:10px 14px}.tools{margin-left:0}
   #wall{padding:18px 16px}
   dialog.side{width:100vw;max-width:none;height:52dvh;margin:auto 0 0;border:0;border-top:1px solid var(--line)}
   #play{display:flex;flex-direction:column;overflow:auto}
-  .left{border-right:0;flex:none;min-height:70vh}.right{order:-1;flex:none;height:46vh}.stage{padding:10px}.report{max-height:none}
+  .left{border-right:0;flex:none;min-height:70vh}.right{order:-1;flex:none}.stage{flex:none;height:46vh}.data{max-height:38vh}.stage{padding:10px}.report{max-height:none}
 }
 </style>
 </head>
@@ -183,12 +200,13 @@ body.over::after{content:"Suelta aquí fuentes .ttf, fotos o un diseño .tz";pos
   </section>
   <section class="right mat" aria-label="Resultado">
     <div class="stage" id="stage"><div class="sheet" id="sheet"><canvas id="view" width="1" height="1"></canvas><svg class="rule" id="rx"></svg><svg class="rule" id="ry"></svg><div id="boxes"></div></div></div>
-    <div class="foot"><span id="info"></span><button class="btn" id="zoom">Ver al 100 %</button></div>
+    <div class="data" id="data" hidden><div class="dbar"><b>Datos</b><span id="drow"></span><button class="btn" id="dadd">Agregar fila</button><button class="btn" id="dopen">Abrir CSV</button><button class="btn" id="dno">Quitar datos</button></div><div class="grid" id="grid"></div></div>
+    <div class="foot"><span id="info"></span><button class="btn" id="dnew">Agregar datos</button><button class="btn" id="zoom">Ver al 100 %</button></div>
   </section>
 </main>
 
 <dialog id="files" aria-labelledby="ft"><div class="dhead"><h2 id="ft">Fuentes y fotos</h2><button class="btn" data-close>Cerrar</button></div>
-  <div class="tabs" role="tablist" aria-label="Qué agregar"><button role="tab" id="t0" aria-controls="p0">Fuentes</button><button role="tab" id="t1" aria-controls="p1">Fotos</button><button role="tab" id="t2" aria-controls="p2">Subir</button></div>
+  <div class="tabs" role="tablist" aria-label="Qué agregar"><button role="tab" id="t0" aria-controls="p0">Fuentes</button><button role="tab" id="t1" aria-controls="p1">Fotos</button><button role="tab" id="t2" aria-controls="p2">Variables</button><button role="tab" id="t3" aria-controls="p3">Subir</button></div>
   <div class="dbody" id="p0" role="tabpanel" aria-labelledby="t0">
     <div class="set"><label class="wide">Probar en <select id="fwhere"></select></label><label>Grosor <select id="fweight"><option value="">El del texto</option><option>100</option><option>200</option><option>300</option><option>400</option><option>500</option><option>600</option><option>700</option><option>800</option><option>900</option></select></label><label><input type="checkbox" id="fitalic"> Cursiva</label></div>
     <div class="chips" id="fonts"></div>
@@ -201,9 +219,14 @@ body.over::after{content:"Suelta aquí fuentes .ttf, fotos o un diseño .tz";pos
     <h3>Incluidas</h3><div class="tiles" id="images"></div>
     <h3>De Picsum</h3><p>Fotos libres de Unsplash, con el nombre de su autor. Toca una para ponerla en el diseño, o + para guardarla en tus fotos.</p><div class="tiles" id="picsum"></div><p class="note" id="pnote" role="status"></p><p class="note"><button class="btn" id="more">Ver otras</button></p></div>
   <div class="dbody" id="p2" role="tabpanel" aria-labelledby="t2" hidden>
+    <p>Ponle un valor a un nombre y úsalo en cualquier diseño del playground con <code>$nombre</code>. Reemplaza lo que diga su <code>let</code>, y también la columna de la tabla que se llame igual.</p>
+    <form class="vform" id="vform"><label>Nombre <input id="vname" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="60" placeholder="nombre"></label><label>Valor <input id="vvalue" autocomplete="off" placeholder="Ana Paz"></label><button class="btn main">Agregar</button></form><p class="note" id="vnote" role="status"></p>
+    <div id="vfrom"><h3>Nombres de este diseño</h3><div class="chips" id="vchips"></div></div>
+    <div class="head"><h3>Tus variables</h3><small id="novars">Ninguna todavía</small></div><div class="mine" id="myvars"></div><p class="note" id="vcmd"></p></div>
+  <div class="dbody" id="p3" role="tabpanel" aria-labelledby="t3" hidden>
     <div class="drop"><button class="btn main" id="pickFiles">Elegir archivos</button><button class="btn" id="sys">Usar fuentes instaladas</button><p id="sysno">También puedes arrastrarlos a cualquier parte de la página. Las fuentes tienen que ser .ttf. No salen de tu equipo.</p>
       <div id="sysbox" hidden><input id="sysq" type="search" placeholder="Buscar por nombre" aria-label="Buscar una fuente instalada"><div id="syslist"></div></div></div>
-    <input type="file" id="file" multiple accept=".ttf,.ttc,.tz,image/*" hidden></div></dialog>
+    <input type="file" id="file" multiple accept=".ttf,.ttc,.tz,.csv,.tsv,image/*" hidden></div></dialog>
 <dialog id="spec" aria-labelledby="st"><div class="dhead"><h2 id="st">El lenguaje</h2><button class="btn" data-close>Cerrar</button></div><div class="tabs" role="tablist" aria-label="Versión de la guía"><button role="tab" id="tp" aria-controls="people">Para personas</button><button role="tab" id="ta" aria-controls="agents">Para agentes</button></div>
   <div class="dbody" id="people" role="tabpanel" aria-labelledby="tp"></div>
   <div class="dbody" id="agents" role="tabpanel" aria-labelledby="ta" hidden><p>El lenguaje completo, en inglés y con pocas palabras para que ocupe poco. Pégalo en las instrucciones de tu agente, o haz que ejecute <code>trazo spec</code>, que escribe lo mismo.</p><p><button class="btn main" id="copySpec">Copiar para el agente</button></p><pre id="spectext"></pre></div></dialog>
@@ -213,7 +236,8 @@ body.over::after{content:"Suelta aquí fuentes .ttf, fotos o un diseño .tz";pos
 const DATA="@DATA@";
 /*@GUIDE@*/
 const $=id=>document.getElementById(id),enc=new TextEncoder(),dec=new TextDecoder(),bytes=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
-const ABOUT={anillos:['Metas y porcentajes','Anillos de progreso y una torta, con componentes propios.'],inmobiliaria:['Aviso inmobiliario','La tarjeta del precio crece según lo que diga, entre un mínimo y un máximo.'],
+const ABOUT={anillos:['Metas y porcentajes','Anillos de progreso y una torta, con componentes propios.'],talleres:['Una imagen por fila','Un solo diseño y una tabla: cada fila llena los nombres del diseño y sale una imagen.'],
+  inmobiliaria:['Aviso inmobiliario','La tarjeta del precio crece según lo que diga, entre un mínimo y un máximo.'],
   oferta:['Ofertas de la semana','Texto resaltado, tachado y cortado con puntos suspensivos.'],relieve:['Botones con relieve','Varias sombras por elemento, hacia afuera y hacia adentro.'],
   afiche:['Afiche','Formas grandes, un trazado propio y texto en serif.'],panel:['Panel de ventas','Columnas, tarjetas y barras que se acomodan solas.'],estilos:['Texto con estilos','Varios tamaños, colores y fuentes en un párrafo, con emoji.'],
   fotos:['Fotos en cualquier forma','Una foto rellena cajas, estrellas, trazados y letras.'],mundo:['Otros alfabetos','Árabe, urdu, hebreo y tailandés, con sus uniones de letras.'],vidrio:['Vidrio esmerilado','Desenfoca y satura lo que queda detrás.'],
@@ -229,25 +253,30 @@ function keep(b){const p=X.memory.grow(Math.ceil(b.length/65536)+1)*65536;mem().
 function add(kind,name,b){const k=enc.encode(name);return X[kind==='fonts'?'addfont':'addimage'](keep(k),k.length,keep(b),b.length)} // 0: done
 const fontName=f=>f.replace(/\.[^.]*$/,'').split('[')[0].replace(/[^\w-]/g,'').slice(0,30)||'fuente';
 const imageName=f=>f.replace(/[^\w.-]/g,'').replace(/^\.+/,'').slice(-31)||'foto';
-function draw(text){ // -> picture, report and the box of every element
+let room={};function give(vals=[]){ // [name, value] pairs: what the names of the design are, in place of their let
+  X.setvalue(0,0,0,0,0);if(!vals.length)return;const l=vals.flat().map(v=>enc.encode(v)),n=l.reduce((a,b)=>a+b.length,0);if(room.x!==X||room.n<n)room={x:X,n:Math.max(n,65536),p:keep(new Uint8Array(Math.max(n,65536)))};
+  let p=room.p;const m=mem(),at=l.map(b=>{const q=p;m.set(b,p);p+=b.length;return q});for(let i=0;i<l.length;i+=2)X.setvalue(at[i],l[i].length,at[i+1],l[i+1].length,0)}
+function draw(text,vals){ // -> picture, report and the box of every element
   const b=enc.encode(text);if(b.length>1<<20)return{ok:false,msg:'error L1 the design is over 1 MB\n',boxes:[],ms:0};
-  mem().set(b,X.input());const t=performance.now(),p=X.render(X.input(),b.length,1),ms=performance.now()-t,r=X.report(0),msg=dec.decode(mem().slice(r,r+X.msglen()));
+  give(vals);mem().set(b,X.input());const t=performance.now(),p=X.render(X.input(),b.length,1),ms=performance.now()-t,r=X.report(0),msg=dec.decode(mem().slice(r,r+X.msglen()));
   if(!p)return{ok:false,msg,boxes:[],ms};
   const w=X.w(),h=X.h(),st=X.stride(),im=new ImageData(w,h),d=im.data,m=mem();let clear=false;
   for(let y=0;y<h;y++)d.set(m.subarray(p+y*st*4,p+(y*st+w)*4),y*w*4);
   for(let i=3;i<d.length;i+=4)if(d[i]!==255){clear=true;break}
   if(clear)for(let i=0;i<d.length;i+=4){const a=d[i+3];if(a&&a<255)for(let k=0;k<3;k++)d[i+k]=Math.min(255,d[i+k]*255/a)}
   const q=X.nodes()/4,f=new Float32Array(X.memory.buffer),boxes=[];for(let i=0;i<f[q];i++){const o=q+1+i*6;boxes.push({line:f[o],x:f[o+1],y:f[o+2],w:f[o+3],h:f[o+4],type:f[o+5]})}
-  return{ok:true,msg,boxes,ms,w,h,im};
+  return{ok:true,msg,boxes,ms,w,h,im,idle:(vals??[]).map((_,i)=>!!X.unused(i))};
 }
 const show=(cv,r)=>{cv.width=r.w;cv.height=r.h;cv.getContext('2d').putImageData(r.im,0,0)};
 const num=n=>n.toLocaleString('es',{maximumFractionDigits:n<10?1:0});
 
 // ---------- wall ----------
 function piece(k){const f=document.createElement('article');f.className='piece';const b=document.createElement('button');b.onclick=()=>{load(k);location.hash='playground'};let get;
-  const r=draw(DATA.examples[k]);if(r.ok){const c=document.createElement('canvas');show(c,r);c.setAttribute('role','img');c.setAttribute('aria-label',title(k));b.append(c)}
+  const tb=k in DATA.tables&&csv(DATA.tables[k]),all=tb&&tb.slice(1).map((_,i)=>draw(DATA.examples[k],pairs(tb,i+1))),r=all?{...all[0],ok:all.every(x=>x.ok),ms:all.reduce((a,x)=>a+x.ms,0)}:draw(DATA.examples[k]);
+  if(r.ok&&all){const d=el('div','many');for(const x of all){const c=el('canvas');show(c,x);d.append(c)}d.setAttribute('role','img');d.setAttribute('aria-label',title(k));b.append(d)}
+  else if(r.ok){const c=document.createElement('canvas');show(c,r);c.setAttribute('role','img');c.setAttribute('aria-label',title(k));b.append(c)}
   else{const d=document.createElement('div');d.className='need';const miss=[...new Set([...r.msg.matchAll(/font not loaded "([^"]*)"/g)].map(m=>m[1]))];d.textContent=miss.length?'Usa fuentes que no vienen incluidas: '+miss.join(', ')+'.':r.msg;b.append(d);if(miss.length){get=document.createElement('button');get.className='btn';get.textContent='Descargarlas de Fontsource';get.onclick=async()=>{get.disabled=true;get.textContent='Descargando…';await bringAll(miss.map(n=>[n]),DATA.examples[k],true);added()}}}
-  const h=document.createElement('h2');h.textContent=title(k);const p=document.createElement('p');p.textContent=(ABOUT[k]?.[1]??'')+(r.ok?` ${r.w} × ${r.h} px, ${num(r.ms)} ms.`:'');b.append(h,p);f.append(b);if(get)f.append(get);return f}
+  const h=document.createElement('h2');h.textContent=title(k);const p=document.createElement('p');p.textContent=(ABOUT[k]?.[1]??'')+(r.ok?` ${all?all.length+' de ':''}${r.w} × ${r.h} px, ${num(r.ms)} ms${all?' en total':''}.`:'');b.append(h,p);f.append(b);if(get)f.append(get);return f}
 let wallOld=true;function wall(){if(!wallOld)return;wallOld=false;$('pieces').replaceChildren(...names.map(piece))}
 
 // ---------- editor ----------
@@ -256,7 +285,7 @@ const store={get(k){try{return localStorage.getItem('trazo:'+k)}catch{return nul
 let tried=store.get('guide')??BLANK;const TRY='de-la-guia'; // the part of the guide that was opened last
 const original=k=>k===TRY?tried:k?DATA.examples[k]:BLANK,known=k=>k===''||k===TRY||k in DATA.examples;
 function offerTry(){if(![...$('which').options].some(o=>o.value===TRY))$('which').add(new Option('De la guía',TRY),1)}
-function load(k){begun=true;cur=k;$('which').value=k;code.value=store.get('code:'+k)??original(k);code.scrollTop=code.scrollLeft=0;code.setSelectionRange(0,0);store.set('last',k);last='';refresh()}
+function load(k){begun=true;cur=k;$('which').value=k;code.value=store.get('code:'+k)??original(k);code.scrollTop=code.scrollLeft=0;code.setSelectionRange(0,0);store.set('last',k);last='';tb=tableOf(k);row=1;refresh();sheet()}
 const esc=s=>s.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c])),tag=(c,s)=>`<span class="k-${c}">${esc(s)}</span>`;
 function colour(l){if(/^\s*\/\//.test(l))return tag('com',l);
   return l.replace(/("[^"]*"?)|(#[0-9a-fA-F]{3,8}\b)|([$@][\w.-]+)|(\b[a-z]+=)|([\w-]+|[^])/g,(m,s,c,r,k)=>tag2(m,s,c,r,k)).replace(/^(\s*)([a-z]+)/,(m,a,b)=>a+tag('el',b))}
@@ -268,9 +297,33 @@ function slide(){$('paint').style.transform=`translate(${-code.scrollLeft}px,${-
 const lineAt=()=>code.value.slice(0,code.selectionStart).split('\n').length;
 function goto(n,focus=true){const ls=code.value.split('\n');let a=0;for(let i=0;i<n-1&&i<ls.length;i++)a+=ls[i].length+1;const l=ls[n-1]??'';if(focus)code.focus({preventScroll:true});code.setSelectionRange(a+l.length,a+l.length);
   const y=(n-1)*22;if(y<code.scrollTop+22||y>code.scrollTop+code.clientHeight-66)code.scrollTop=Math.max(0,y-code.clientHeight/2);code.scrollLeft=0;paintCode();outline()}
-function refresh(){if(code.value!==last||!now){last=code.value;now=draw(last);const changed=last!==original(cur);store.set('code:'+cur,changed?last:null);$('reset').hidden=!changed;
-    if(now.ok){show($('view'),now);size()}$('sheet').classList.toggle('stale',!now.ok);$('save').disabled=!now.ok;$('info').textContent=now.ok?`${now.w} × ${now.h} px, dibujado en ${num(now.ms)} ms`:'Se ve la última versión sin errores';report();online()}
-  paintCode();outline()}
+function refresh(){if(code.value!==last||!now){last=code.value;now=draw(last,values());const changed=last!==original(cur);store.set('code:'+cur,changed?last:null);$('reset').hidden=!changed&&store.get('data:'+cur)===null;
+    if(now.ok){show($('view'),now);size()}$('sheet').classList.toggle('stale',!now.ok);$('save').disabled=!now.ok;$('info').textContent=now.ok?`${now.w} × ${now.h} px, dibujado en ${num(now.ms)} ms`+(n=>n?`, con ${n} ${n>1?'variables':'variable'}`:'')(vars.filter(v=>used(v[0])).length):'Se ve la última versión sin errores';report();online()}
+  paintCode();outline();heads();varMarks()}
+
+// ---------- a table: one picture for each row ----------
+let tb=null,row=1; // tb: rows of cells, the first one with the names
+function csv(t){t=t.replace(/^\ufeff/,'').replace(/\r\n/g,'\n');const head=t.split('\n').find(l=>l.trim())?.replace(/"[^"]*"/g,'')??'',n=c=>head.split(c).length,sep=n(';')>n(',')&&n(';')>=n('\t')?';':n('\t')>n(',')?'\t':',',gap=c=>c===' '||c==='\r'||(c==='\t'&&sep!==c),rows=[];let i=0; // the same rules as readcsv() in src/main.c
+  while(i<t.length){let e=i;while(gap(t[e]))e++;if(e>=t.length)break;if(t[e]==='\n'){i=e+1;continue}
+    const r=[];for(;;){while(gap(t[i]))i++;let v='';if(t[i]==='"'){for(i++;i<t.length;i++){if(t[i]==='"'){if(t[i+1]!=='"')break;i++}v+=t[i]}i++}const b=i;while(i<t.length&&t[i]!==sep&&t[i]!=='\n')i++;let z=i;while(z>b&&gap(t[z-1]))z--;v+=t.slice(b,z);r.push(v);if(t[i++]!==sep)break}rows.push(r)}
+  if(rows[0])rows[0]=rows[0].map(v=>v.replace(/\s/g,'_'));return rows}
+const pairs=(t,i)=>t[0].map((n,j)=>[n,t[i]?.[j]??'']).filter(x=>x[0]);
+function tableOf(k){const s=store.get('data:'+k);let t=null;try{t=s?JSON.parse(s):k in DATA.tables?csv(DATA.tables[k]):null}catch{}return t?.length>1?t:null}
+function setTable(t){tb=t;row=1;store.set('data:'+cur,JSON.stringify(t??[]));now=null;refresh();sheet()}
+function redo(){store.set('data:'+cur,JSON.stringify(tb));now=null;refresh()}
+function pickRow(i){if(i===row)return;row=i;now=null;refresh();marked()}
+function marked(){[...$('grid').querySelectorAll('tbody tr')].forEach((r,i)=>{r.className=i+1===row?'on':'';r.firstChild.firstChild.setAttribute('aria-pressed',i+1===row)});$('drow').textContent=tb?`Fila ${row} de ${tb.length-1}`:''}
+function heads(){if(!tb||!now?.ok)return;[...$('grid').querySelectorAll('th')].slice(1,tb[0].length+1).forEach((h,j)=>{const n=tb[0][j],over=n&&varOf(n),off=n&&(over||!used(n));h.className=off?'off':'';h.title=over?`Se usa la variable $${over[0]}, de «Fuentes y fotos»`:off?'El diseño no usa este nombre':''})}
+function sheet(){$('data').hidden=!tb;$('dnew').hidden=!!tb;if(!tb){$('grid').replaceChildren();return}
+  const wide=tb[0].map((_,j)=>Math.min(26,Math.max(tb[0][j].length+4,...tb.slice(1,201).map(r=>(r[j]??'').length+3))));
+  const t=el('table'),h=el('thead'),hr=el('tr'),b=el('tbody');hr.append(el('th'),...tb[0].map(n=>el('th','',n?'$'+n:'')),el('th'));h.append(hr);
+  b.append(...tb.slice(1,201).map((r,i)=>{const tr=el('tr'),cell=x=>{const d=el('td');d.append(x);return d},n=el('button','',i+1),x=el('button','','×');n.setAttribute('aria-label',`Ver la fila ${i+1}`);n.onclick=()=>pickRow(i+1);x.setAttribute('aria-label',`Quitar la fila ${i+1}`);x.disabled=tb.length<3;
+    x.onclick=()=>{tb.splice(i+1,1);if(row>i+1||row>tb.length-1)row--;redo();sheet()};
+    tr.append(cell(n),...tb[0].map((name,j)=>{const c=el('input');c.value=r[j]??'';c.style.minWidth=wide[j]+'ch';c.setAttribute('aria-label',`${name}, fila ${i+1}`);c.onfocus=()=>pickRow(i+1);c.oninput=()=>{r[j]=c.value;redo()};return cell(c)}),cell(x));return tr}));
+  t.append(h,b);const p=el('p'),first=tb[0].find(Boolean);p.innerHTML=(tb.length>201?`Se muestran 200 de ${tb.length-1} filas. `:'')+`Para hacerlas todas: <code>trazo -D datos.csv ${esc(cur&&cur!==TRY?cur:'diseño')}.tz 'salida/$${esc(first??'nombre')}.png'</code>`;$('grid').replaceChildren(t,p);marked();heads()}
+function fromLets(){const l=[...code.value.matchAll(/^let +(\S+) +(.*?)\s*$/gm)].filter(m=>!m[2].includes('$'));if(!l.length){say('Ponle nombre a lo que cambia, por ejemplo let nombre "Ana Paz", y úsalo con $nombre. Después cada nombre es una columna.',1);return}
+  const m=new Map(l.map(x=>[x[1],x[2].replace(/^"([^"]*)"$/,'$1')]));setTable([[...m.keys()],[...m.values()]])}
+function openTable(name,t){const r=csv(t);if(r.length<2)return `${name} no tiene filas`;const bad=r.findIndex(x=>x.length!==r[0].length);if(bad>0)return `${name}: la fila ${bad} tiene ${r[bad].length} columnas y la primera, ${r[0].length}`;setTable(r);return''}
 function report(){const box=$('report'),ls=now.msg.trim().split('\n').filter(l=>!l.startsWith('ok ')),e=ls.filter(l=>l.startsWith('error')).length,w=ls.length-e;
   const p=document.createElement('p');p.textContent=e?`${e} ${e>1?'errores':'error'}. Toca uno para ir a su línea.`:w?`${w} ${w>1?'avisos':'aviso'}. El diseño se dibuja igual.`:'Sin errores ni avisos.';
   const u=document.createElement('ul');for(const l of ls){const li=document.createElement('li'),b=document.createElement('button');b.className=l.startsWith('error')?'e':'w';b.textContent=l.replace(/^(error|warn) L(\d+) /,'Línea $2: ').replace(/ \((use|add it with) -[fi][^)]*\)/,'');const n=l.match(/ L(\d+) /);b.onclick=()=>n&&goto(+n[1]);li.append(b);u.append(li)}
@@ -278,6 +331,27 @@ function report(){const box=$('report'),ls=now.msg.trim().split('\n').filter(l=>
   if(miss.some(n=>busy.has(n)))p.textContent='Descargando '+miss.filter(n=>busy.has(n)).join(', ')+'…';
   else if(miss.length){b.textContent=`Descargar ${miss.join(', ')} de ${miss.every(n=>/^picsum-/.test(n))?'Picsum':'Fontsource'}`;b.onclick=async()=>{const r=bringAll(miss.map(n=>[n]),code.value,true);report();await r;added()};box.append(b)}
   else if(/not loaded|missing-glyph/.test(now.msg)){b.textContent='Agregar fuentes o fotos';b.onclick=()=>openFiles(/image not loaded/.test(now.msg)?1:0);box.append(b)}}
+
+// ---------- variables: values from outside for every design, as -v ----------
+let vars=(()=>{try{const v=JSON.parse(store.get('vars')??'[]');return Array.isArray(v)?v.filter(x=>typeof x?.[0]==='string'&&typeof x[1]==='string'):[]}catch{return[]}})(); // [name, value]
+const same=(a,b)=>a.toLowerCase()===b.toLowerCase(),varOf=n=>vars.find(v=>same(v[0],n));
+function values(){const m=new Map;for(const[n,v]of[...(tb?pairs(tb,row):[]),...vars])m.set(n.toLowerCase(),[n,v]);return[...m.values()]} // a variable goes over the column with its name
+const used=n=>{const i=values().findIndex(v=>same(v[0],n));return !!now?.ok&&i>=0&&!now.idle[i]};
+const NAME='[\\p{L}_][\\p{L}\\p{N}_-]*',varName=t=>t.trim().replace(/^\$/,'').replace(/\s+/g,'_').replace(/[^\p{L}\p{N}_-]/gu,'');
+function setVars(v){vars=v;store.set('vars',v.length?JSON.stringify(v):null);now=null;refresh()}
+function namesHere(){const code_=code.value.split('\n').filter(l=>!/^\s*\/\//.test(l)).join('\n'),m=new Map([...code_.matchAll(/^\s*let +(\S+) +(.*?)\s*$/gm)].map(x=>[x[1],x[2].replace(/^"([^"]*)"$/,'$1')])),lets=[...m.keys()]; // its lets, and what it asks for without having one
+  for(const[,n]of code_.matchAll(new RegExp('\\$('+NAME+')','gu')))if(!lets.some(l=>n.startsWith(l))&&!m.has(n))m.set(n,'');return[...m].filter(([n])=>!varOf(n))}
+function varList(){const l=namesHere();$('vfrom').hidden=!l.length;$('vchips').replaceChildren(...l.map(([n,v])=>{const b=el('button','','$'+n);b.onclick=()=>{$('vname').value=n;$('vvalue').value=v;$('vnote').textContent='';$('vvalue').select();$('vvalue').focus()};return b}));
+  $('novars').hidden=!!vars.length;$('myvars').hidden=!vars.length;
+  $('myvars').replaceChildren(...vars.map(v=>{const d=el('div','var'),t=el('label'),i=el('input'),s=el('small'),p=el('button','btn','Poner en el diseño'),q=el('button','btn','Quitar');i.value=v[1];i.oninput=()=>{v[1]=i.value;setVars(vars)};t.append(el('b','','$'+v[0]),i);t.title='$'+v[0];
+    p.setAttribute('aria-label',`Poner $${v[0]} en el diseño`);q.setAttribute('aria-label',`Quitar $${v[0]}`);p.onclick=()=>putVar(v[0]);q.onclick=()=>{const was=vars;setVars(vars.filter(x=>x!==v));varList();$('vname').focus();say(`Quitaste $${v[0]}.`,0,['Deshacer',()=>{setVars([...was.filter(x=>x===v||vars.includes(x)),...vars.filter(x=>!was.includes(x))]);varList()}])};d.append(t,s,p,q);return d}));varMarks()}
+function varMarks(){[...$('myvars').children].forEach((d,i)=>{const v=vars[i];if(!v)return;const s=d.querySelector('small'),l=code.value.split('\n').flatMap((t,k)=>!/^\s*(\/\/|let\s)/.test(t)&&t.toLowerCase().includes('$'+v[0].toLowerCase())?[k+1]:[]),on=used(v[0]);s.textContent=!now?.ok?'':on&&l.length?`Se usa en la línea ${l.slice(0,5).join(', ')}${l.length>5?'…':''}`:on?'Se usa en este diseño':'Este diseño no la usa'});
+  const u=vars.filter(v=>used(v[0])),q=t=>`'${t.replace(/'/g,`'\\''`)}'`;$('vcmd').innerHTML=u.length?`Con el programa: <code>trazo ${u.map(v=>`-v ${/^[\w-]+$/.test(v[0])?v[0]+'='+q(v[1]):q(v[0]+'='+v[1])}`).map(esc).join(' ')} ${esc(cur&&cur!==TRY?cur:'diseño')}.tz salida.png</code>`:''}
+function putVar(n){const t=code.value,at=code.selectionStart,line=t.slice(t.lastIndexOf('\n',at-1)+1,at),inside=at>0&&!/^\s*\/\//.test(line)&&line.split('"').length%2===0; // in the text where the cursor is, or in a new one at the end
+  const next=t[at]??'',glue=inside&&/[\p{L}\p{N}_-]/u.test(next)?' ':'',add=inside?'$'+n+glue:(t&&!t.endsWith('\n')?'\n':'')+`text "$${n}" 32\n`,p=inside?at:t.length;code.value=t.slice(0,p)+add+t.slice(p);const e=inside?p+add.length:code.value.length-1;code.setSelectionRange(e,e);
+  if($('play').hidden){location.hash='playground';route()}refresh();const after=code.value,where=cur;goto(lineAt(),false);say(inside?`$${n} quedó en el texto donde estaba el cursor.`:`$${n} quedó en un texto nuevo, al final del diseño.`,0,['Deshacer',()=>{if(cur===where&&code.value===after){setCode(t);refresh()}}])}
+function wireVars(){$('vform').onsubmit=e=>{e.preventDefault();const n=varName($('vname').value),v=$('vvalue').value,no=t=>{$('vnote').textContent=t;$('vname').focus()};if(!n)return no('Escribe un nombre con letras o números.');if(/^[\d-]/.test(n))return no('El nombre tiene que empezar con una letra.');
+    if(vars.length>=64&&!varOf(n))return no('Ya hay 64 variables, que es el máximo.');const o=varOf(n);$('vnote').textContent=o?`$${o[0]} ya estaba: ahora tiene el valor nuevo.`:'';if(o){o[1]=v;setVars(vars)}else setVars([...vars,[n,v]]);$('vname').value=$('vvalue').value='';varList();$('vname').focus()}}
 
 // ---------- picture ----------
 function size(){if(!now?.w)return;const s=$('stage'),k=full?1:Math.min(1,(s.clientWidth-84)/now.w,(s.clientHeight-66)/now.h),w=now.w*k,h=now.h*k;$('sheet').style.width=w+'px';$('sheet').style.height=h+'px';
@@ -291,11 +365,12 @@ function under(e){if(!now?.ok)return null;const r=$('view').getBoundingClientRec
 // ---------- files ----------
 let quiet;function say(t,bad,act){const s=$('said');(document.querySelector('dialog[open]')??document.body).append(s);s.textContent=t;if(act){const b=el('button','',act[0]);b.onclick=()=>{s.hidden=true;act[1]()};s.append(b)}s.hidden=false;clearTimeout(quiet);quiet=setTimeout(()=>s.hidden=true,act?9000:bad?7000:3200)}
 const openFiles=(k=0)=>{dock();tab(k);$('files').showModal()},dock=()=>$('files').classList.toggle('side',!$('play').hidden);
-function tab(k){for(let i=0;i<3;i++){$('t'+i).setAttribute('aria-selected',i===k);$('t'+i).tabIndex=i===k?0:-1;$('p'+i).hidden=i!==k}$('files').scrollTop=0;editing=null;panel(true);if(!k)catalogue();if(k===1&&!$('picsum').firstChild)gallery()}
+function tab(k){for(let i=0;i<4;i++){$('t'+i).setAttribute('aria-selected',i===k);$('t'+i).tabIndex=i===k?0:-1;$('p'+i).hidden=i!==k}$('t'+k).scrollIntoView({block:'nearest',inline:'center'});$('files').scrollTop=0;editing=null;panel(true);if(!k)catalogue();if(k===1&&!$('picsum').firstChild)gallery();if(k===2)varList()}
 const WHY=['','no es una fuente válida','no sirve: solo se leen fuentes con contornos TrueType, no las CFF (.otf), WOFF ni de mapas de bits','no entra: el nombre no es válido o ya hay demasiadas'];
 function added(){wallOld=true;now=null;panel();if(!$('wall').hidden)wall();refresh()}
 async function take(list){const ok=[],bad=[];let k=-1;
   for(const f of list){const b=new Uint8Array(await f.arrayBuffer());
+    if(/\.(csv|tsv)$/i.test(f.name)){let t;try{t=new TextDecoder('utf-8',{fatal:true}).decode(b)}catch{t=new TextDecoder('windows-1252').decode(b)}location.hash='playground';route();const no=openTable(f.name,t);no?bad.push(no):ok.push(f.name);continue}
     if(/\.tz$/i.test(f.name)){location.hash='playground';route();load('');code.value=dec.decode(b);refresh();ok.push(f.name);continue}
     if(/\.(ttf|ttc|otf|woff2?)$/i.test(f.name)){const[a,r]=own('fonts',fontName(f.name),b,f.name);r?bad.push(`${f.name} ${WHY[r]}`):(ok.push('font='+a.name),k=k<0?0:k);continue}
     let[a,r]=own('images',imageName(f.name),b,f.name);
@@ -451,7 +526,7 @@ async function gallery(){$('pnote').textContent='Buscando fotos…';$('more').di
     $('picsum').replaceChildren(...l.map(p=>{const d=el('div','pic'),n=()=>samePhoto(p.id)?.name??free('images','picsum-'+p.id),go=async pin=>{const x=n(),t=++turn;d.firstChild.classList.add('busy');const ok=await bringAll([[x,{picsum:p.id}]],'',pin);d.firstChild.classList.remove('busy');if(ok&&pin){steady('picsum',panel);say(`Agregada. Se usa con @${x}`)}else if(ok&&t===turn){wallOld=true;steady('picsum',()=>put('pwhere',l=>setPhoto(l,x)))}},k=el('button','plus');
       d.pid=p.id;k.onclick=()=>go(true);d.append(tile('',p.author,small(p.id),false,()=>go()),k);plus(d);return d}));$('pnote').textContent=''}
   catch{$('pnote').textContent='No se pudo conectar con Picsum. Revisa la conexión y vuelve a probar.'}$('more').disabled=false}
-function wireOnline(){for(let i=0;i<3;i++){$('t'+i).onclick=()=>tab(i);$('t'+i).onkeydown=e=>{const d=e.key==='ArrowRight'?1:e.key==='ArrowLeft'?2:0;if(d){tab((i+d)%3);$('t'+(i+d)%3).focus()}}}
+function wireOnline(){wireVars();for(let i=0;i<4;i++){$('t'+i).onclick=()=>tab(i);$('t'+i).onkeydown=e=>{const d=e.key==='ArrowRight'?1:e.key==='ArrowLeft'?3:0;if(d){tab((i+d)%4);$('t'+(i+d)%4).focus()}}}
   $('fq').oninput=list;$('more').onclick=gallery;$('fwhere').onchange=$('pwhere').onchange=()=>panel();$('fweight').onchange=$('fitalic').onchange=()=>{for(const d of $('flist').children)addable(d);if(picked)tryFont(picked,[...$('flist').children].find(d=>d.fam===picked)?.firstChild)};
   for(const b of document.querySelectorAll('[data-up]'))b.onclick=()=>$('file').click()}
 
@@ -478,10 +553,11 @@ async function start(){
   code.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();const s=code.value.slice(0,code.selectionStart).split('\n').pop().match(/^\s*/)[0];document.execCommand('insertText',false,'\n'+s)}
     else if(e.key==='Tab'&&!e.shiftKey&&!e.ctrlKey&&!e.altKey&&!free){e.preventDefault();document.execCommand('insertText',false,'  ')}free=e.key==='Escape'}); // Escape and then Tab leaves the editor
   let free=false;
-  $('which').onchange=e=>load(e.target.value);$('reset').onclick=()=>{store.set('code:'+cur,null);load(cur)};
+  $('which').onchange=e=>load(e.target.value);$('reset').onclick=()=>{store.set('code:'+cur,null);store.set('data:'+cur,null);load(cur)};
+  $('dadd').onclick=()=>{tb.push([...tb[row]]);row=tb.length-1;redo();sheet();$('grid').querySelector('tr.on input')?.focus()};$('dopen').onclick=()=>$('file').click();$('dno').onclick=()=>{const t=tb;setTable(null);say('Quitaste los datos: se ven los valores de muestra.',0,['Deshacer',()=>setTable(t)])};$('dnew').onclick=fromLets;
   $('view').onmousemove=e=>outline(under(e));$('view').onmouseleave=()=>outline();$('view').onclick=e=>{const b=under(e);if(b)goto(b.line)};
   $('zoom').onclick=()=>{full=!full;$('zoom').textContent=full?'Ajustar a la ventana':'Ver al 100 %';size()};
-  $('save').onclick=()=>{const b=enc.encode(code.value);mem().set(b,X.input());const p=X.png(X.input(),b.length,0);if(!p)return;const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([mem().slice(p,p+X.outlen())],{type:'image/png'}));a.download=(cur||'diseno')+'.png';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),9e3)};
+  $('save').onclick=()=>{give(values());const b=enc.encode(code.value);mem().set(b,X.input());const p=X.png(X.input(),b.length,0);if(!p)return;const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([mem().slice(p,p+X.outlen())],{type:'image/png'}));a.download=(cur||'diseno')+(tb?'-'+row:'')+'.png';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),9e3)};
   $('copy').onclick=async()=>{try{await navigator.clipboard.writeText(code.value)}catch{code.select();document.execCommand('copy')}say('Código copiado')};
   $('openFiles').onclick=()=>openFiles();wireOnline();$('openSpec').onclick=()=>{guide();version(store.get('guideFor')==='agents');$('spec').showModal()};
   $('tp').onclick=()=>version(false);$('ta').onclick=()=>version(true);for(const[a,b]of[['tp','ta'],['ta','tp']])$(a).onkeydown=e=>{if(e.key==='ArrowRight'||e.key==='ArrowLeft'){version(b==='ta');$(b).focus()}};

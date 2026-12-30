@@ -7,6 +7,7 @@ const fonts=process.argv[2]?path.resolve(process.argv[2]):at('fonts/extra'),ls=(
 const data={
   wasm:b64(at('out/trazo.wasm')),spec:fs.readFileSync(at('src/spec.txt'),'utf8'),
   examples:Object.fromEntries(ls(at('ejemplos'),/\.tz$/).map(f=>[f.slice(0,-3),fs.readFileSync(at('ejemplos',f),'utf8')])),
+  tables:Object.fromEntries(ls(at('ejemplos'),/\.csv$/).map(f=>[f.slice(0,-4),fs.readFileSync(at('ejemplos',f),'utf8')])),
   images:Object.fromEntries(ls(at('fotos'),/\.(jpe?g|png)$/i).map(f=>[f,b64(at('fotos',f))])),
   fonts:Object.fromEntries(ls(fonts,/\.ttf$/i).map(f=>[f,b64(path.join(fonts,f))])),
 };

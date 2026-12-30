@@ -121,10 +121,20 @@ col 110x60 gold center at=c-200,c30 rot=-12
 canvas 640x170 white pad=20
 row *x* gap=12
   // un dato por tarjeta: nombre y valor
-  each "Rápido|4 ms" "Chico|206 KB" "Incluye|5 fuentes"
+  each "Rápido|4 ms" "Chico|211 KB" "Incluye|5 fuentes"
     col *x* $marca r=12 pad=16 justify=between
       text "$1" 18 #cfe3dd
       text "$2" 28 w=800 white`],
+['Datos de afuera: un diseño, muchas imágenes',['Lo que escribes con `let` puede ser solo una muestra. En «Agregar datos», debajo de la imagen, cada nombre pasa a ser una columna y cada fila es una imagen. También puedes abrir un archivo CSV: su primera fila tiene que traer los nombres.','Con el programa se hacen todas de una vez: `trazo -D datos.csv entrada.tz \'salida/$nombre.png\'`. Para un solo valor alcanza con `trazo -v nombre="Luis Sosa" entrada.tz luis.png`. Los datos se dibujan tal cual: unas comillas o una llave no rompen el diseño. Como no sabes cuánto van a medir, ponles `fit=` o `lines=`.','En esta página, la pestaña «Variables» de «Fuentes y fotos» hace lo mismo que `-v`: le das un valor a un nombre y vale para todos tus diseños.'],
+`let nombre "Ana Paz"
+let sector "Platea"
+let color #1d4b44
+canvas 640x200 $color pad=28
+text "Entrada" 18 #ffffffcc
+text "$nombre" 52 w=800 white fit=1 *x_
+spacer
+text "$sector" 24 white`,
+[['-v nombre=Ana','reemplaza un valor; se puede repetir'],['-D datos.csv','una imagen por fila; acepta comas, punto y coma o tabulaciones'],["'salida/$nombre.png'",'el nombre de cada imagen, siempre entre comillas simples'],['-d salida','en lugar de eso, las numera'],['Precio final','una columna con espacios se usa como `$precio_final`']]],
 ['Componentes: crear tus propios elementos',['`def` le pone nombre a un grupo de elementos. Después ese nombre se usa como un elemento más, en cualquier parte del diseño, y los datos que le pasas llegan como `$1`, `$2` y así hasta `$9`.','Se diferencia de `each` en que no repite en un solo lugar: lo pones donde haga falta. Recibe datos, pero no elementos adentro. Un componente puede usar otros.'],
 `def persona
   row gap=12 align=center
